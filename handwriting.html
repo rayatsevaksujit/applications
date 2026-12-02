@@ -235,8 +235,93 @@ input,select,textarea,button{max-width:100%;font-size:16px}
         reader.readAsArrayBuffer(file);
     });
 
-    document.getElementById('hwDownloadBtn').addEventListener('click', function() {
-        html2pdf().set({ margin: 8, filename: 'Handwritten.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' } }).from(hwPaperSheet).save();
+    document.getElementById('hwDownloadBtn').addEventListener('click', async function() {
+        const downloadBtn = this;
+        if (typeof html2pdf === 'undefined') {
+            alert('PDF तयार करण्याची सुविधा लोड झाली नाही. कृपया इंटरनेट कनेक्शन तपासून पुन्हा प्रयत्न करा.');
+            return;
+        }
+
+        const originalText = downloadBtn.textContent;
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = '⏳ PDF तयार होत आहे...';
+
+        let exportPage;
+        try {
+            // हस्ताक्षर फॉन्ट पूर्ण लोड होईपर्यंत थांबा.
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+
+            // Preview चे स्वतंत्र A4 पान तयार करा; मूळ Preview मध्ये बदल होणार नाही.
+            exportPage = hwPaperSheet.cloneNode(true);
+            exportPage.removeAttribute('id');
+            exportPage.style.cssText = [
+                'display:block',
+                'box-sizing:border-box',
+                'position:relative',
+                'width:190mm',
+                'max-width:none',
+                'min-width:190mm',
+                'min-height:277mm',
+                'height:auto',
+                'margin:0',
+                'padding:12mm 10mm 12mm 17mm',
+                'overflow:visible',
+                'background-color:#fffefb',
+                'background-image:' + (hwRuledCheck.checked ? 'repeating-linear-gradient(transparent, transparent 8.2mm, #cbd5e1 8.2mm, #cbd5e1 8.45mm)' : 'none'),
+                'background-position:0 0',
+                'background-size:auto',
+                'border:1px solid #e5e7eb',
+                'border-radius:0',
+                'box-shadow:none',
+                'font-size:20px',
+                'line-height:8.45mm',
+                'white-space:pre-wrap',
+                'overflow-wrap:anywhere',
+                'transform:none',
+                'filter:none'
+            ].join(';');
+
+            // स्क्रीनवर दिसणाऱ्या Preview सारखीच हस्ताक्षर शैली व रंग ठेवा.
+            exportPage.style.fontFamily = getComputedStyle(hwPaperSheet).fontFamily;
+            exportPage.style.color = getComputedStyle(hwPaperSheet).color;
+            document.body.appendChild(exportPage);
+
+            await html2pdf()
+                .set({
+                    margin: [10, 10, 10, 10],
+                    filename: 'Handwritten.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#fffefb',
+                        logging: false,
+                        scrollX: 0,
+                        scrollY: 0
+                    },
+                    jsPDF: {
+                        unit: 'mm',
+                        format: 'a4',
+                        orientation: 'portrait',
+                        compress: true
+                    },
+                    pagebreak: { mode: ['css', 'legacy'] }
+                })
+                .from(exportPage)
+                .save();
+
+        } catch (error) {
+            console.error('Handwritten PDF export error:', error);
+            alert('PDF तयार करताना अडचण आली. कृपया पुन्हा प्रयत्न करा. इंटरनेट कनेक्शन आणि फॉन्ट लोड झाले आहेत का ते तपासा.');
+        } finally {
+            if (exportPage && exportPage.parentNode) {
+                exportPage.parentNode.removeChild(exportPage);
+            }
+            downloadBtn.disabled = false;
+            downloadBtn.textContent = originalText;
+        }
     });
 
     window.onload = updateHwSheet;
