@@ -41,7 +41,9 @@
         .hw-checkbox-label { display: flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; }
         .hw-preview-wrapper { flex: 1.5; background: #cbd5e1; padding: 14px; border-radius: 8px; overflow: auto; display: flex; justify-content: center; }
         .paper { width: 100%; max-width: 650px; min-height: 540px; background-color: #fffefb; border: 1px solid #dcdcdc; padding: 38px 20px 30px 46px; white-space: pre-wrap; word-wrap: break-word; font-size: 20px; position: relative; border-radius: 3px; box-shadow: 2px 4px 15px rgba(0,0,0,0.12); line-height: 32px; }
-        .paper::before { content: ''; position: absolute; top: 0; bottom: 0; left: 36px; width: 1.5px; background-color: #f87171; }
+        .paper::before { content: ''; position: absolute; top: 0; bottom: 0; left: 36px; width: 1.5px; background-color: rgba(248,113,113,var(--paper-margin-opacity, 0.35)); }
+        .paper.paper-no-bg::before { display: none; }
+        .paper.paper-no-bg { background-image: none !important; background-color: #ffffff !important; }
         .ruled-paper { background-image: repeating-linear-gradient(transparent, transparent 31px, #cbd5e1 31px, #cbd5e1 32px); padding-top: 36px; }
         .font-kalam, .font-kalam * { font-family: 'Kalam', cursive !important; }
         .font-dekko, .font-dekko * { font-family: 'Dekko', cursive !important; }
@@ -155,6 +157,17 @@ input,select,textarea,button{max-width:100%;font-size:16px}
                 <label class="hw-checkbox-label"><input type="checkbox" id="hwRuledCheck" checked> वहीच्या निळ्या रेषा (Ruled Lines)</label>
             </div>
 
+            <div class="hw-checkbox-grid" style="gap:9px;">
+                <label class="hw-checkbox-label"><input type="checkbox" id="hwPaperBgCheck" checked> <strong>वहीचा कागद / पार्श्वभूमी दाखवा</strong></label>
+                <div>
+                    <label for="hwPaperIntensity" style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;">
+                        <span>कागदाच्या रेषांची गडदता</span><span id="hwPaperIntensityValue">35%</span>
+                    </label>
+                    <input type="range" id="hwPaperIntensity" min="0" max="100" value="35" step="5" style="width:100%;accent-color:#1e40af;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b;"><span>अतिशय हलक्या</span><span>गडद</span></div>
+                </div>
+            </div>
+
             <button id="hwDownloadBtn" style="background:#1e40af; color:#fff; border:none; padding:9px; border-radius:6px; font-weight:700; cursor:pointer;">📥 हस्तलिखित PDF डाऊनलोड करा</button>
         </div>
 
@@ -171,6 +184,9 @@ input,select,textarea,button{max-width:100%;font-size:16px}
     const hwUnevenWordsCheck = document.getElementById('hwUnevenWordsCheck');
     const hwSlantCheck = document.getElementById('hwSlantCheck');
     const hwRuledCheck = document.getElementById('hwRuledCheck');
+    const hwPaperBgCheck = document.getElementById('hwPaperBgCheck');
+    const hwPaperIntensity = document.getElementById('hwPaperIntensity');
+    const hwPaperIntensityValue = document.getElementById('hwPaperIntensityValue');
     const hwPaperSheet = document.getElementById('hwPaperSheet');
 
     function applyHwStyle(command, value) { document.execCommand(command, false, value); updateHwSheet(); }
@@ -208,7 +224,15 @@ input,select,textarea,button{max-width:100%;font-size:16px}
     function updateHwSheet() {
         let contentHtml = hwRichInput.innerHTML || "येथे मजकूर दिसेल...";
         hwPaperSheet.innerHTML = applyHwIrregularity(contentHtml);
-        hwPaperSheet.className = `paper ${hwFontStyle.value} ${hwSlantCheck.checked ? 'natural-slant' : ''} ${hwRuledCheck.checked ? 'ruled-paper' : ''}`;
+        const paperVisible = hwPaperBgCheck.checked;
+        const lineOpacity = Number(hwPaperIntensity.value) / 100;
+        hwPaperSheet.className = `paper ${hwFontStyle.value} ${hwSlantCheck.checked ? 'natural-slant' : ''} ${hwRuledCheck.checked && paperVisible ? 'ruled-paper' : ''} ${paperVisible ? '' : 'paper-no-bg'}`;
+        hwPaperSheet.style.setProperty('--paper-margin-opacity', paperVisible ? String(Math.max(0.08, lineOpacity)) : '0');
+        hwPaperSheet.style.backgroundImage = (paperVisible && hwRuledCheck.checked && lineOpacity > 0)
+            ? `repeating-linear-gradient(transparent, transparent 31px, rgba(148,163,184,${lineOpacity}) 31px, rgba(148,163,184,${lineOpacity}) 32px)`
+            : 'none';
+        hwPaperSheet.style.backgroundColor = paperVisible ? '#fffefb' : '#ffffff';
+        hwPaperIntensityValue.textContent = hwPaperIntensity.value + '%';
         hwPaperSheet.style.filter = hwShakyCheck.checked ? 'url(#paper-ink-displacement)' : 'none';
     }
 
@@ -218,6 +242,8 @@ input,select,textarea,button{max-width:100%;font-size:16px}
     hwUnevenWordsCheck.addEventListener('change', updateHwSheet);
     hwSlantCheck.addEventListener('change', updateHwSheet);
     hwRuledCheck.addEventListener('change', updateHwSheet);
+    hwPaperBgCheck.addEventListener('change', updateHwSheet);
+    hwPaperIntensity.addEventListener('input', updateHwSheet);
 
     hwPdfUpload.addEventListener('change', function(e) {
         const file = e.target.files[0];
@@ -269,7 +295,7 @@ input,select,textarea,button{max-width:100%;font-size:16px}
                 'padding:12mm 10mm 12mm 17mm',
                 'overflow:visible',
                 'background-color:#fffefb',
-                'background-image:' + (hwRuledCheck.checked ? 'repeating-linear-gradient(transparent, transparent 8.2mm, #cbd5e1 8.2mm, #cbd5e1 8.45mm)' : 'none'),
+                'background-image:' + (hwPaperBgCheck.checked && hwRuledCheck.checked && Number(hwPaperIntensity.value) > 0 ? 'repeating-linear-gradient(transparent, transparent 8.2mm, rgba(148,163,184,' + (Number(hwPaperIntensity.value) / 100) + ') 8.2mm, rgba(148,163,184,' + (Number(hwPaperIntensity.value) / 100) + ') 8.45mm)' : 'none'),
                 'background-position:0 0',
                 'background-size:auto',
                 'border:1px solid #e5e7eb',
@@ -284,6 +310,9 @@ input,select,textarea,button{max-width:100%;font-size:16px}
             ].join(';');
 
             // स्क्रीनवर दिसणाऱ्या Preview सारखीच हस्ताक्षर शैली व रंग ठेवा.
+            exportPage.classList.toggle('paper-no-bg', !hwPaperBgCheck.checked);
+            exportPage.style.setProperty('--paper-margin-opacity', hwPaperBgCheck.checked ? String(Math.max(0.08, Number(hwPaperIntensity.value) / 100)) : '0');
+            exportPage.style.backgroundColor = hwPaperBgCheck.checked ? '#fffefb' : '#ffffff';
             exportPage.style.fontFamily = getComputedStyle(hwPaperSheet).fontFamily;
             exportPage.style.color = getComputedStyle(hwPaperSheet).color;
             document.body.appendChild(exportPage);
