@@ -140,6 +140,10 @@
     body.ds-dark .glass-nav p, body.ds-dark footer, body.ds-dark footer nav, body.ds-dark .rocker-control { color:#cbd5e1 !important; }
     body.ds-dark .tool-card, body.ds-dark #toolSearchInput, body.ds-dark .cat-btn:not(.bg-blue-600) { background:#172338 !important; border-color:#334155 !important; color:#e2e8f0 !important; }
     body.ds-dark .tool-card h3 { color:#f1f5f9 !important; }
+    body.ds-dark #official-apps > div { background:#172338 !important; border-color:#334155 !important; }
+    body.ds-dark #official-apps a { background:#111c2e !important; border-color:#475569 !important; }
+    body.ds-dark #official-apps h2, body.ds-dark #official-apps a span[id$="Title"] { color:#f1f5f9 !important; }
+    body.ds-dark #official-apps p, body.ds-dark #official-apps a span[id$="Desc"] { color:#cbd5e1 !important; }
     body.ds-dark .tool-card p, body.ds-dark .text-slate-500, body.ds-dark .text-slate-600 { color:#cbd5e1 !important; }
     body.ds-dark .border-slate-200 { border-color:#334155 !important; }
     body.ds-dark .cat-btn:not(.bg-blue-600) { color:#e2e8f0 !important; }
@@ -222,6 +226,7 @@
         <a href="#salary-section" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition">💰 वेतन व TDS</a>
         <a href="#pdf-section" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition">📄 PDF टूल्स</a>
         <a href="#school-section" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition">🏫 शालेय साधने</a>
+        <a href="#official-apps" class="px-3 py-1.5 rounded-lg hover:bg-slate-100 hover:text-blue-600 transition">🔐 अधिकृत लॉगिन</a>
       </nav>
 
       <div class="header-controls" aria-label="Display and language settings">
@@ -268,6 +273,37 @@
             <span class="text-xs font-bold text-slate-100">Browser Only</span>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Official Applications: Dakhala and Salary Management -->
+  <section id="official-apps" class="max-w-6xl mx-auto px-4 pt-3 pb-2 w-full">
+    <div class="bg-gradient-to-r from-indigo-50 via-white to-blue-50 border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-xl">🔐</span>
+        <h2 id="officialAppsTitle" class="text-base sm:text-lg font-extrabold text-slate-900">अधिकृत व्यवस्थापन ॲप्लिकेशन्स</h2>
+      </div>
+      <p id="officialAppsDesc" class="text-xs sm:text-sm text-slate-600 mb-3">दाखला आणि पगार व्यवस्थापनासाठी खालील संबंधित ॲप्लिकेशन निवडा.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a href="https://rayatsevaksujit.github.io/Dakhala/" target="_blank" rel="noopener noreferrer"
+           class="group flex items-center gap-3 bg-white border border-indigo-200 rounded-xl p-3.5 shadow-sm hover:shadow-md hover:border-indigo-400 transition">
+          <span class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl flex-shrink-0">🎓</span>
+          <span class="flex-1 min-w-0">
+            <span id="dakhalaAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">दाखला व्यवस्थापन</span>
+            <span id="dakhalaAppDesc" class="block text-xs text-slate-500 mt-0.5">विद्यार्थी दाखले व प्रमाणपत्रे</span>
+          </span>
+          <span id="dakhalaAppAction" class="rounded-lg bg-indigo-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-indigo-700 transition">Login</span>
+        </a>
+        <a href="https://rayatsevaksujit.github.io/salary-management/" target="_blank" rel="noopener noreferrer"
+           class="group flex items-center gap-3 bg-white border border-emerald-200 rounded-xl p-3.5 shadow-sm hover:shadow-md hover:border-emerald-400 transition">
+          <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl flex-shrink-0">💰</span>
+          <span class="flex-1 min-w-0">
+            <span id="salaryAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">Salary Management</span>
+            <span id="salaryAppDesc" class="block text-xs text-slate-500 mt-0.5">पगार व्यवस्थापन ॲप्लिकेशन</span>
+          </span>
+          <span id="salaryAppAction" class="rounded-lg bg-emerald-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-emerald-700 transition">Open Application</span>
+        </a>
       </div>
     </div>
   </section>
@@ -651,7 +687,7 @@
 
       const english = {
         brandTag: 'Digital tools portal for teachers, schools & staff',
-        nav: ['💰 Salary & TDS', '📄 PDF Tools', '🏫 School Tools'],
+        nav: ['💰 Salary & TDS', '📄 PDF Tools', '🏫 School Tools', '🔐 Official Login'],
         heroTitle: 'All important government, salary and school tools in one place.',
         heroDesc: 'TDS / Income Tax, salary increment, DA/HRA difference, PDF editing and staffing approval — free and secure.',
         heroBadge: '✨ Maharashtra Government & School Digital Services',
@@ -693,6 +729,22 @@
           if (el) el.textContent = value;
         };
         setText('.glass-nav .flex.items-center.gap-3 > div:last-child p', english.brandTag, 0);
+        const officialText = {
+          title: isEnglish ? 'Official Management Applications' : 'अधिकृत व्यवस्थापन ॲप्लिकेशन्स',
+          desc: isEnglish ? 'Choose the relevant application for certificate or salary management.' : 'दाखला आणि पगार व्यवस्थापनासाठी खालील संबंधित ॲप्लिकेशन निवडा.',
+          dakhalaTitle: isEnglish ? 'Certificate Management' : 'दाखला व्यवस्थापन',
+          dakhalaDesc: isEnglish ? 'Student certificates and records' : 'विद्यार्थी दाखले व प्रमाणपत्रे',
+          salaryDesc: isEnglish ? 'Salary management application' : 'पगार व्यवस्थापन ॲप्लिकेशन',
+          dakhalaAction: 'Login',
+          salaryAction: 'Open Application'
+        };
+        document.getElementById('officialAppsTitle').textContent = officialText.title;
+        document.getElementById('officialAppsDesc').textContent = officialText.desc;
+        document.getElementById('dakhalaAppTitle').textContent = officialText.dakhalaTitle;
+        document.getElementById('dakhalaAppDesc').textContent = officialText.dakhalaDesc;
+        document.getElementById('salaryAppDesc').textContent = officialText.salaryDesc;
+        document.getElementById('dakhalaAppAction').textContent = officialText.dakhalaAction;
+        document.getElementById('salaryAppAction').textContent = officialText.salaryAction;
         document.querySelectorAll('header nav a').forEach((el, i) => { if (english.nav[i]) el.textContent = english.nav[i]; });
         setText('.gradient-hero h2', english.heroTitle, 0);
         setText('.gradient-hero p', english.heroDesc, 0);
