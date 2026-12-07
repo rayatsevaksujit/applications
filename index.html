@@ -140,6 +140,7 @@
     body.ds-dark .glass-nav p, body.ds-dark footer, body.ds-dark footer nav, body.ds-dark .rocker-control { color:#cbd5e1 !important; }
     body.ds-dark .tool-card, body.ds-dark #toolSearchInput, body.ds-dark .cat-btn:not(.bg-blue-600) { background:#172338 !important; border-color:#334155 !important; color:#e2e8f0 !important; }
     body.ds-dark .tool-card h3 { color:#f1f5f9 !important; }
+    body.ds-dark .official-apps-tab { background:linear-gradient(135deg,#1e3a8a,#1d4ed8,#0f766e) !important; border-color:#60a5fa !important; color:#ffffff !important; }
     body.ds-dark #official-apps > div { background:#172338 !important; border-color:#334155 !important; }
     body.ds-dark #official-apps a { background:#111c2e !important; border-color:#475569 !important; }
     body.ds-dark #official-apps h2, body.ds-dark #official-apps a span[id$="Title"] { color:#f1f5f9 !important; }
@@ -483,45 +484,53 @@
   </main>
 
   <!-- Modern Footer with Incrementing Live Visitor Counter & Legal Links -->
-  <!-- अधिकृत लॉगिन: शालेय व उपयुक्त साधनांच्या लगेच खाली -->
-  <section class="max-w-6xl mx-auto px-4 py-0 w-full">
+  <!-- अधिकृत ॲप्लिकेशन्स: शालेय व उपयुक्त साधनांच्या लगेच खाली -->
+  <section class="max-w-6xl mx-auto px-4 py-1 w-full">
     <details class="group">
-      <summary class="list-none cursor-pointer select-none flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2.5 text-xs font-semibold transition">
-        <span>🔒</span>
-        <span id="officialAppsTabLabel">अधिकृत लॉगिन</span>
-        <span class="transition-transform group-open:rotate-180">⌄</span>
+      <summary class="official-apps-tab list-none cursor-pointer select-none flex items-center justify-center gap-3 rounded-2xl border-2 border-indigo-200 bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-600 hover:from-indigo-700 hover:via-blue-700 hover:to-teal-700 text-white px-6 py-4 text-base sm:text-xl font-extrabold shadow-lg hover:shadow-xl transition">
+        <span class="text-xl sm:text-2xl">🔒</span>
+        <span id="officialAppsTabLabel">अधिकृत ॲप्लिकेशन्स</span>
+        <span class="text-lg transition-transform group-open:rotate-180">⌄</span>
       </summary>
       <div class="pt-3">
-<section id="official-apps" class="max-w-6xl mx-auto px-4 pt-3 pb-2 w-full">
-    <div class="bg-gradient-to-r from-indigo-50 via-white to-blue-50 border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-sm">
-      <div class="flex items-center gap-2 mb-1">
-        <span class="text-xl">🔐</span>
-        <h2 id="officialAppsTitle" class="text-base sm:text-lg font-extrabold text-slate-900">अधिकृत लॉगिन</h2>
-      </div>
-      <p id="officialAppsDesc" class="text-xs sm:text-sm text-slate-600 mb-3">अधिकृत वापरासाठी संबंधित ॲप्लिकेशन निवडा.</p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <a href="https://rayatsevaksujit.github.io/Dakhala/" target="_blank" rel="noopener noreferrer"
-           class="group flex items-center gap-3 bg-white border border-indigo-200 rounded-xl p-3.5 shadow-sm hover:shadow-md hover:border-indigo-400 transition">
-          <span class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl flex-shrink-0">🎓</span>
-          <span class="flex-1 min-w-0">
-            <span id="dakhalaAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">दाखला व्यवस्थापन</span>
-            <span id="dakhalaAppDesc" class="block text-xs text-slate-500 mt-0.5">विद्यार्थी दाखले व प्रमाणपत्रे</span>
-          </span>
-          <span id="dakhalaAppAction" class="rounded-lg bg-indigo-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-indigo-700 transition">Login</span>
-        </a>
-        <a href="https://rayatsevaksujit.github.io/salary-management/" target="_blank" rel="noopener noreferrer"
-           class="group flex items-center gap-3 bg-white border border-emerald-200 rounded-xl p-3.5 shadow-sm hover:shadow-md hover:border-emerald-400 transition">
-          <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl flex-shrink-0">💰</span>
-          <span class="flex-1 min-w-0">
-            <span id="salaryAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">Salary Management</span>
-            <span id="salaryAppDesc" class="block text-xs text-slate-500 mt-0.5">पगार व्यवस्थापन ॲप्लिकेशन</span>
-          </span>
-          <span id="salaryAppAction" class="rounded-lg bg-emerald-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-emerald-700 transition">Open Application</span>
-        </a>
-      </div>
-    </div>
-  </div>
-
+        <div id="official-apps" class="w-full pt-1 pb-2">
+          <div class="bg-gradient-to-r from-indigo-50 via-white to-blue-50 border border-indigo-100 rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-2xl">🔐</span>
+              <h2 id="officialAppsTitle" class="text-lg sm:text-xl font-extrabold text-slate-900">अधिकृत व्यवस्थापन ॲप्लिकेशन्स</h2>
+            </div>
+            <p id="officialAppsDesc" class="text-xs sm:text-sm text-slate-600 mb-4">दाखला, पगार आणि EBC फी मागणी व्यवस्थापनासाठी खालील संबंधित ॲप्लिकेशन निवडा.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <a href="https://rayatsevaksujit.github.io/Dakhala/" target="_blank" rel="noopener noreferrer"
+                 class="group flex items-center gap-3 bg-white border border-indigo-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-indigo-400 transition">
+                <span class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-2xl flex-shrink-0">🎓</span>
+                <span class="flex-1 min-w-0">
+                  <span id="dakhalaAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">दाखला व्यवस्थापन</span>
+                  <span id="dakhalaAppDesc" class="block text-xs text-slate-500 mt-0.5">विद्यार्थी दाखले व प्रमाणपत्रे</span>
+                </span>
+                <span id="dakhalaAppAction" class="rounded-lg bg-indigo-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-indigo-700 transition flex-shrink-0">Login</span>
+              </a>
+              <a href="https://rayatsevaksujit.github.io/salary-management/" target="_blank" rel="noopener noreferrer"
+                 class="group flex items-center gap-3 bg-white border border-emerald-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-emerald-400 transition">
+                <span class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl flex-shrink-0">💰</span>
+                <span class="flex-1 min-w-0">
+                  <span id="salaryAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">Salary Management</span>
+                  <span id="salaryAppDesc" class="block text-xs text-slate-500 mt-0.5">पगार व्यवस्थापन ॲप्लिकेशन</span>
+                </span>
+                <span id="salaryAppAction" class="rounded-lg bg-emerald-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-emerald-700 transition flex-shrink-0">Open Application</span>
+              </a>
+              <a href="ebc-fee-demand.html" target="_blank" rel="noopener noreferrer"
+                 class="group flex items-center gap-3 bg-white border border-amber-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-amber-400 transition">
+                <span class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-2xl flex-shrink-0">📑</span>
+                <span class="flex-1 min-w-0">
+                  <span id="ebcAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">EBC फी मागणी पत्रक</span>
+                  <span id="ebcAppDesc" class="block text-xs text-slate-500 mt-0.5">५ ते १२ वी सवलत, गोषवारा व आदेश</span>
+                </span>
+                <span id="ebcAppAction" class="rounded-lg bg-amber-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-amber-700 transition flex-shrink-0">Open Application</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
     </details>
   </section>
@@ -713,20 +722,26 @@
         document.getElementById('officialAppsTabLabel').textContent = isEnglish ? 'Official Applications' : 'अधिकृत ॲप्लिकेशन्स';
         const officialText = {
           title: isEnglish ? 'Official Management Applications' : 'अधिकृत व्यवस्थापन ॲप्लिकेशन्स',
-          desc: isEnglish ? 'Choose the relevant application for certificate or salary management.' : 'दाखला आणि पगार व्यवस्थापनासाठी खालील संबंधित ॲप्लिकेशन निवडा.',
+          desc: isEnglish ? 'Choose the relevant application for certificate, salary, or EBC management.' : 'दाखला, पगार आणि EBC फी मागणी व्यवस्थापनासाठी खालील संबंधित ॲप्लिकेशन निवडा.',
           dakhalaTitle: isEnglish ? 'Certificate Management' : 'दाखला व्यवस्थापन',
           dakhalaDesc: isEnglish ? 'Student certificates and records' : 'विद्यार्थी दाखले व प्रमाणपत्रे',
           salaryDesc: isEnglish ? 'Salary management application' : 'पगार व्यवस्थापन ॲप्लिकेशन',
+          ebcTitle: isEnglish ? 'EBC Fee Demand Sheet' : 'EBC फी मागणी पत्रक',
+          ebcDesc: isEnglish ? '5th to 12th fee, summary & ZP order' : '५ ते १२ वी सवलत, गोषवारा व आदेश',
           dakhalaAction: 'Login',
-          salaryAction: 'Open Application'
+          salaryAction: 'Open Application',
+          ebcAction: 'Open Application'
         };
         document.getElementById('officialAppsTitle').textContent = officialText.title;
         document.getElementById('officialAppsDesc').textContent = officialText.desc;
         document.getElementById('dakhalaAppTitle').textContent = officialText.dakhalaTitle;
         document.getElementById('dakhalaAppDesc').textContent = officialText.dakhalaDesc;
         document.getElementById('salaryAppDesc').textContent = officialText.salaryDesc;
+        if (document.getElementById('ebcAppTitle')) document.getElementById('ebcAppTitle').textContent = officialText.ebcTitle;
+        if (document.getElementById('ebcAppDesc')) document.getElementById('ebcAppDesc').textContent = officialText.ebcDesc;
         document.getElementById('dakhalaAppAction').textContent = officialText.dakhalaAction;
         document.getElementById('salaryAppAction').textContent = officialText.salaryAction;
+        if (document.getElementById('ebcAppAction')) document.getElementById('ebcAppAction').textContent = officialText.ebcAction;
         document.querySelectorAll('header nav a').forEach((el, i) => { if (english.nav[i]) el.textContent = english.nav[i]; });
         setText('.gradient-hero h2', english.heroTitle, 0);
         setText('.gradient-hero p', english.heroDesc, 0);
