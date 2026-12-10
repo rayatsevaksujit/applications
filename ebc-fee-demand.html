@@ -3073,11 +3073,7 @@
         const stObj = juniorStreams[sk];
         [...stObj.xi, ...stObj.xii].forEach(st => {
           st.stream = sk;
-          if (st.manualAdmFee === null || st.manualAdmFee === undefined) {
-            st.isNew = computeDefaultIsNew(st, yr);
-          } else {
-            st.isNew = st.manualAdmFee > 0;
-          }
+          st.isNew = computeDefaultIsNew(st, yr);
           list.push(st);
         });
       });
@@ -3092,11 +3088,7 @@
 
       if (activeSubTab === "manjuriOrder" || activeSubTab === "sumAllCombined") {
         importedCatalogueAll.forEach(st => {
-          if (st.manualAdmFee === null || st.manualAdmFee === undefined) {
-            st.isNew = computeDefaultIsNew(st, yr);
-          } else {
-            st.isNew = st.manualAdmFee > 0;
-          }
+          st.isNew = computeDefaultIsNew(st, yr);
         });
         const secCls = new Set(["५ वी", "६ वी", "७ वी", "८ वी", "९ वी", "१० वी"]);
         const secAll = importedCatalogueAll.filter(st => secCls.has(st.currStd));
@@ -3158,11 +3150,7 @@
 
       const allowed = TAB_CLASSES[activeSubTab] || TAB_CLASSES["5to7"];
       importedCatalogueAll.forEach(st => {
-        if (st.manualAdmFee === null || st.manualAdmFee === undefined) {
-          st.isNew = computeDefaultIsNew(st, yr);
-        } else {
-          st.isNew = st.manualAdmFee > 0;
-        }
+        st.isNew = computeDefaultIsNew(st, yr);
       });
       allStudents = importedCatalogueAll.filter(st => allowed.includes(st.currStd));
 
@@ -3218,8 +3206,8 @@
       if (!st) return;
       const cleaned = toEnglishDigits(rawValue).replace(/[^\d.]/g, "").trim();
       const fee = cleaned === "" ? 0 : Math.max(0, Number(cleaned));
-      st.manualAdmFee = Number.isFinite(fee) ? fee : 0;
-      st.isNew = st.manualAdmFee > 0;
+      // जुन्या विद्यार्थ्याला कोणत्याही मॅन्युअल बदलाने प्रवेश फी लागू होऊ देऊ नका.
+      st.manualAdmFee = st.isNew ? (Number.isFinite(fee) ? fee : 0) : 0;
       renderAll();
       scheduleAutoSave();
     }
@@ -4439,9 +4427,7 @@
 
       if (includeSec && hasSecondaryActiveData()) {
         importedCatalogueAll.forEach(st => {
-          st.isNew = (st.manualAdmFee === null || st.manualAdmFee === undefined)
-            ? computeDefaultIsNew(st, yr)
-            : st.manualAdmFee > 0;
+          st.isNew = computeDefaultIsNew(st, yr);
         });
         const s57 = importedCatalogueAll.filter(s => ["५ वी", "६ वी", "७ वी"].includes(s.currStd) && s.selected !== false);
         const s810 = importedCatalogueAll.filter(s => ["८ वी", "९ वी", "१० वी"].includes(s.currStd) && s.selected !== false);
