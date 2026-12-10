@@ -3031,17 +3031,23 @@
     function loadCatalogueRows(rows, fileName) {
       const parsed = parseCatalogueSheetRows(rows, fileName);
       const secCls = new Set(["५ वी", "६ वी", "७ वी", "८ वी", "९ वी", "१० वी"]);
-      const secCount = parsed.students.filter(s => secCls.has(s.currStd)).length;
+      // माध्यमिक Catalogue / UDISE अपलोडमध्ये फक्त ५ वी ते १० वी घ्यायचे.
+      // त्याच Excel मध्ये ११ वी-१२ वी च्या नोंदी असल्या तरी त्या येथे पूर्णपणे वगळल्या जातील.
+      const secStudents = parsed.students.filter(st => secCls.has(st.currStd));
+      const secCount = secStudents.length;
       if (!secCount) {
-        const jrCount = parsed.students.filter(s => s.currStd === "११ वी" || s.currStd === "१२ वी").length;
+        const jrCount = parsed.students.filter(st => st.currStd === "११ वी" || st.currStd === "१२ वी").length;
         throw new Error(
           jrCount
             ? `या फाईलमध्ये ५ वी ते १० वी चे विद्यार्थी नाहीत (फक्त ११-१२ वी चे ${toMarathi(jrCount)} विद्यार्थी आहेत — कृपया वरून '🎓 उच्च माध्यमिक विभाग' वापरा).`
             : "या फाईलमध्ये ५ वी ते १० वी चा एकही विद्यार्थी आढळला नाही."
         );
       }
-      importedCatalogueAll = parsed.students;
-      importedCatalogueMeta = { fileName, udise: parsed.udise, yearLabel: parsed.yearLabel, countsByStd: parsed.countsByStd, warnings: parsed.warnings || [] };
+      const secCountsByStd = Object.fromEntries(
+        Array.from(secCls, cls => [cls, secStudents.filter(st => st.currStd === cls).length])
+      );
+      importedCatalogueAll = secStudents;
+      importedCatalogueMeta = { fileName, udise: parsed.udise, yearLabel: parsed.yearLabel, countsByStd: secCountsByStd, warnings: parsed.warnings || [] };
       document.getElementById("academicYear").value = parsed.yearLabel;
       if (parsed.udise) {
         const uEl = document.getElementById("udiseInput");
