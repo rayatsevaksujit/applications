@@ -2510,7 +2510,7 @@
       const isJuniorList = activeSubTab === "jrBoys" || activeSubTab === "jrGirls";
       const multiStream = isJuniorList && getEnabledJuniorStreams().length > 1;
       const months = getActiveMonths();
-      const colCount = 10 + (multiStream ? 1 : 0) + (isJuniorList ? 1 : 0) + months.length;
+      const colCount = 11 + (multiStream ? 1 : 0) + (isJuniorList ? 1 : 0) + months.length;
       const admIdx = 3 + (multiStream ? 1 : 0);
       const t1Idx = admIdx + 1, t2Idx = admIdx + 2;
       const labIdx = isJuniorList ? t2Idx + 1 : -1;
@@ -2560,7 +2560,7 @@
         Object.keys(cumulative).forEach(k => cumulative[k] += pageSum[k]);
         const carryHtml = start > 0 ? blankCells("मागील पानावरून (एकत्रित)", prior, "student-print-carry") : "";
         const pageTotalHtml = blankCells("या पानाची बेरीज", pageSum, "student-print-subtotal");
-        const runningHtml = blankCells("एकूण बेरीज (मागील + चालू पान)", cumulative, "student-print-running");
+        const runningHtml = start > 0 ? blankCells("एकूण बेरीज (मागील + चालू पान)", cumulative, "student-print-running") : "";
         pages.push('<div class="student-print-page"><div style="text-align:right;font-size:10px;font-weight:700;margin-bottom:4px;">पान ' + toMarathi(pages.length+1) + ' / ' + toMarathi(Math.ceil(students.length/pageSize)) + '</div><table class="ebc-table"><thead>' + thead + '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + carryHtml + pageTotalHtml + runningHtml + '</tfoot></table></div>');
       }
       host.innerHTML = pages.join("");
