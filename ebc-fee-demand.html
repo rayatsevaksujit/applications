@@ -3239,9 +3239,8 @@
         ? getVisibleStudents().filter(st => st.selected !== false)
         : [allStudents.find(x => x.id === id)].filter(Boolean);
       targets.forEach(st => {
+        // प्रवेश दिनांक ही केवळ नोंदीसाठी आहे; ती बदलल्याने प्रवेश फी किंवा नवीन/जुना दर्जा बदलू नये.
         st.admDate = formatted;
-        st.manualAdmFee = null;
-        st.isNew = computeDefaultIsNew(st, yr);
       });
       renderAll();
       scheduleAutoSave();
