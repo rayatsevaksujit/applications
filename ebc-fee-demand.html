@@ -1916,6 +1916,7 @@
 
     let allStudents = []; // active tab's students
     let importedCatalogueAll = []; // full parsed current-year catalogue (all classes V-XII)
+    let juniorDataIncluded = false; // ११-१२ वीचा स्वतंत्र डेटा सध्याच्या गणनेत समाविष्ट आहे का
     let importedCatalogueMeta = { fileName: "", udise: "", yearLabel: "", countsByStd: {} };
     const createEmptyPrevIndex = () => ({ loaded: false, fileName: "", yearLabel: "", total: 0, penSet: new Set(), nameSet: new Set() });
     let prevCatalogueIndex = createEmptyPrevIndex();
@@ -2041,6 +2042,7 @@
             nameArr: Array.from(prevCatalogueIndex.nameSet || [])
           },
           juniorStreams,
+          juniorDataIncluded,
           nextStudentUid
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -2125,6 +2127,7 @@
             nameSet: new Set(d.prevCatalogueIndex.nameArr || [])
           };
         }
+        juniorDataIncluded = d.juniorDataIncluded === true;
         if (d.juniorStreams) {
           JR_STREAM_KEYS.forEach(sk => {
             if (d.juniorStreams[sk]) {
@@ -2162,6 +2165,7 @@
       JR_STREAM_KEYS.forEach(sk => {
         juniorStreams[sk] = { enabled: false, xi: [], xii: [], xiFile: "", xiiFile: "" };
       });
+      juniorDataIncluded = false;
       document.getElementById("schoolNameInput").value = "";
       document.getElementById("udiseInput").value = "";
       document.getElementById("searchBox").value = "";
@@ -2675,9 +2679,7 @@
     }
 
     function computeDefaultIsNew(st, yr) {
-      if (st.admDate) {
-        return isAdmissionInAcademicYear(st.admDate, yr);
-      }
+      // प्रवेश दिनांक हा केवळ नोंदीसाठी आहे. नवीन/जुना दर्जा मागील Catalogue वरूनच ठरतो.
       if (st.stream) {
         return st.currStd === "११ वी";
       }
@@ -2835,6 +2837,7 @@
           stObj.xiiFile = loadedFiles.join(", ");
         }
         stObj.enabled = true;
+        juniorDataIncluded = true;
 
         renderJuniorStreamsUI();
         applyImportedCatalogueToActiveTab();
@@ -3047,6 +3050,8 @@
         Array.from(secCls, cls => [cls, secStudents.filter(st => st.currStd === cls).length])
       );
       importedCatalogueAll = secStudents;
+      // UDISE अपलोडमध्ये ११-१२ वी नसतात; स्वतंत्र उच्च माध्यमिक फाईल पुन्हा अपलोड होईपर्यंत त्यांना गणनेतून वगळा.
+      juniorDataIncluded = false;
       importedCatalogueMeta = { fileName, udise: parsed.udise, yearLabel: parsed.yearLabel, countsByStd: secCountsByStd, warnings: parsed.warnings || [] };
       document.getElementById("academicYear").value = parsed.yearLabel;
       if (parsed.udise) {
@@ -3063,6 +3068,7 @@
 
     function getActiveJuniorStudentsCombined(yr) {
       const list = [];
+      if (!juniorDataIncluded) return list;
       getEnabledJuniorStreams().forEach(sk => {
         const stObj = juniorStreams[sk];
         [...stObj.xi, ...stObj.xii].forEach(st => {
@@ -3279,9 +3285,9 @@
     function computeFees(st) {
       if (st.stream && JUNIOR_RATES[st.stream]) {
         const rates = JUNIOR_RATES[st.stream][st.currStd] || { adm: 0, term: 0, lab: 0 };
-        const admFee = (st.manualAdmFee !== null && st.manualAdmFee !== undefined)
+        const admFee = !st.isNew ? 0 : ((st.manualAdmFee !== null && st.manualAdmFee !== undefined)
           ? st.manualAdmFee
-          : (st.isNew ? rates.adm : 0);
+          : rates.adm);
         const t1 = rates.term;
         const t2 = rates.term;
         const labFee = (st.manualLabFee !== null && st.manualLabFee !== undefined)
@@ -3289,9 +3295,9 @@
           : rates.lab;
         return { admFee, t1, t2, labFee, total: admFee + t1 + t2 + labFee };
       }
-      const admFee = (st.manualAdmFee !== null && st.manualAdmFee !== undefined)
+      const admFee = !st.isNew ? 0 : ((st.manualAdmFee !== null && st.manualAdmFee !== undefined)
         ? st.manualAdmFee
-        : (st.isNew ? (ADMISSION_RATES[st.currStd] || 0) : 0);
+        : (ADMISSION_RATES[st.currStd] || 0));
       const termRate = TERM_RATES[st.currStd] ?? 0;
       return { admFee, t1: termRate, t2: termRate, labFee: 0, total: admFee + termRate + termRate };
     }
