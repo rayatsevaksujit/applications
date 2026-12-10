@@ -1224,6 +1224,14 @@
       .sheet-scroll { overflow: visible !important; padding: 1px 2px; }
       .student-scroll-box { max-height: none !important; min-height: 0 !important; overflow: visible !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; }
       .student-scroll-box table.ebc-table thead, .student-scroll-box table.ebc-table tfoot { position: static !important; }
+      body.print-student-pages #studentTableWrap { display: none !important; }
+      body.print-student-pages #paginatedStudentPrint { display: block !important; }
+      .student-print-page { break-after: page; page-break-after: always; }
+      .student-print-page:last-child { break-after: auto; page-break-after: auto; }
+      .student-print-page table { page-break-inside: auto; }
+      .student-print-page tr { break-inside: avoid; page-break-inside: avoid; }
+      .student-print-carry td, .student-print-subtotal td, .student-print-running td { font-weight: 700 !important; background: #f1f5f9 !important; }
+      .student-print-carry td:first-child, .student-print-subtotal td:first-child, .student-print-running td:first-child { text-align: right; }
       .sheet-title { margin-bottom: 12px; }
       .sheet-title .l1 { font-size: calc(var(--print-list-font, 12px) + 2.5px); line-height: 1.35; }
       .sheet-title .l2 { font-size: calc(var(--print-list-font, 12px) + 1px); margin-top: 4px; }
@@ -1815,6 +1823,7 @@
           <tfoot id="ebcTfoot"></tfoot>
         </table>
       </div>
+      <div id="paginatedStudentPrint" style="display:none;"></div>
 
       <!-- गोषवारा तक्ता -->
       <div class="summary-wrap" id="summaryWrap" style="margin-top:0;display:none;">
@@ -2486,16 +2495,103 @@
       scheduleAutoSave();
     }
 
+    function buildStudentPrintPages() {
+      const isSummary = SUMMARY_TABS.has(activeSubTab);
+      const isOrder = activeSubTab === "manjuriOrder";
+      const host = document.getElementById("paginatedStudentPrint");
+      if (!host) return;
+      document.body.classList.remove("print-student-pages");
+      host.innerHTML = "";
+      if (isSummary || isOrder) return;
+
+      const students = getVisibleStudents().filter(st => st.selected !== false);
+      if (!students.length) return;
+      const thead = document.getElementById("ebcThead")?.innerHTML || "";
+      const isJuniorList = activeSubTab === "jrBoys" || activeSubTab === "jrGirls";
+      const multiStream = isJuniorList && getEnabledJuniorStreams().length > 1;
+      const months = getActiveMonths();
+      const colCount = 10 + (multiStream ? 1 : 0) + (isJuniorList ? 1 : 0) + months.length;
+      const admIdx = 3 + (multiStream ? 1 : 0);
+      const t1Idx = admIdx + 1, t2Idx = admIdx + 2;
+      const labIdx = isJuniorList ? t2Idx + 1 : -1;
+      const totalIdx = isJuniorList ? labIdx + 1 : t2Idx + 1;
+      const money = v => toMarathi(Math.round(v || 0));
+      const blankCells = (label, sums, cls) => {
+        const cells = Array(colCount).fill("");
+        cells[0] = label;
+        cells[1] = "";
+        cells[2] = "";
+        cells[admIdx] = money(sums.adm);
+        cells[t1Idx] = money(sums.t1);
+        cells[t2Idx] = money(sums.t2);
+        if (isJuniorList) cells[labIdx] = money(sums.lab);
+        cells[totalIdx] = money(sums.total);
+        const firstMoneyCol = admIdx;
+        const before = firstMoneyCol;
+        const after = colCount - (totalIdx + 1);
+        return '<tr class="' + cls + '"><td colspan="' + before + '" style="text-align:right;">' + esc(label) + '</td>' +
+          cells.slice(firstMoneyCol, totalIdx + 1).map(v => '<td class="tc">' + v + '</td>').join("") +
+          (after > 0 ? '<td colspan="' + after + '"></td>' : '') + '</tr>';
+      };
+      const pageSize = 12;
+      let cumulative = { adm:0, t1:0, t2:0, lab:0, total:0 };
+      const pages = [];
+      for (let start=0; start<students.length; start+=pageSize) {
+        const chunk = students.slice(start,start+pageSize);
+        const pageSum = { adm:0, t1:0, t2:0, lab:0, total:0 };
+        const bodyRows = chunk.map((st, i) => {
+          const fees = computeFees(st);
+          pageSum.adm += fees.admFee; pageSum.t1 += fees.t1; pageSum.t2 += fees.t2;
+          pageSum.lab += fees.labFee; pageSum.total += fees.total;
+          const original = document.querySelector('#ebcTbody tr:not(.excluded-row)') ;
+          const row = Array.from(document.querySelectorAll('#ebcTbody tr')).find(el =>
+            el.querySelector('input[onchange*="toggleStudentSelected(' + st.id + '"]'));
+          if (row) {
+            const clone = row.cloneNode(true);
+            const sr = clone.cells[0]; if (sr) sr.textContent = toMarathi(start + i + 1);
+            return clone.outerHTML.replace(/<input[^>]*>/g, (tag) => {
+              const val = tag.match(/value="([^"]*)"/);
+              return val ? esc(val[1]) : "";
+            });
+          }
+          return '<tr><td class="tc">' + toMarathi(start+i+1) + '</td><td>' + esc(st.name) + '</td><td class="tc">' + esc(st.currStd) + '</td><td colspan="' + (colCount-3) + '"></td></tr>';
+        }).join("");
+        const prior = { ...cumulative };
+        Object.keys(cumulative).forEach(k => cumulative[k] += pageSum[k]);
+        const carryHtml = start > 0 ? blankCells("मागील पानावरून (एकत्रित)", prior, "student-print-carry") : "";
+        const pageTotalHtml = blankCells("या पानाची बेरीज", pageSum, "student-print-subtotal");
+        const runningHtml = blankCells("एकूण बेरीज (मागील + चालू पान)", cumulative, "student-print-running");
+        pages.push('<div class="student-print-page"><div style="text-align:right;font-size:10px;font-weight:700;margin-bottom:4px;">पान ' + toMarathi(pages.length+1) + ' / ' + toMarathi(Math.ceil(students.length/pageSize)) + '</div><table class="ebc-table"><thead>' + thead + '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + carryHtml + pageTotalHtml + runningHtml + '</tfoot></table></div>');
+      }
+      host.innerHTML = pages.join("");
+      document.body.classList.add("print-student-pages");
+    }
+
+    function clearStudentPrintPages() {
+      document.body.classList.remove("print-student-pages");
+      const host = document.getElementById("paginatedStudentPrint");
+      if (host) host.innerHTML = "";
+    }
+
     function printReport() {
       clearJrSingleBlockPrintFilter();
       updatePrintOrientation(false);
+      buildStudentPrintPages();
+      const cleanup = () => {
+        clearStudentPrintPages();
+        window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
       window.print();
+      setTimeout(cleanup, 1800);
     }
 
     window.addEventListener("beforeprint", () => {
       const isSingle = document.querySelectorAll("#summaryTablesContainer .jr-sum-block.jr-print-hidden").length > 0;
       updatePrintOrientation(isSingle);
+      if (!document.body.classList.contains("print-student-pages")) buildStudentPrintPages();
     });
+    window.addEventListener("afterprint", clearStudentPrintPages);
 
     const ALL_ACADEMIC_MONTHS = ["जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोंबर", "नोव्हेंबर", "डिसेंबर", "जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे"];
     const sectionMonths = {
