@@ -2141,6 +2141,15 @@
             }
           });
         }
+        // जुन्या सेव्ह केलेल्या डेटामधील चुकीचा नवीन/जुना दर्जा देखील पुन्हा निश्चित करा.
+        const savedYear = document.getElementById("academicYear")?.value?.trim() || getDefaultAcademicYear();
+        importedCatalogueAll.forEach(st => { st.isNew = computeDefaultIsNew(st, savedYear); });
+        JR_STREAM_KEYS.forEach(sk => {
+          [...juniorStreams[sk].xi, ...juniorStreams[sk].xii].forEach(st => {
+            st.stream = sk;
+            st.isNew = computeDefaultIsNew(st, savedYear);
+          });
+        });
         if (Number.isFinite(d.nextStudentUid)) nextStudentUid = Math.max(nextStudentUid, d.nextStudentUid);
         if (d.lastTabBySection) Object.assign(lastTabBySection, d.lastTabBySection);
         if (d.activeSubTab && TAB_CLASSES[d.activeSubTab]) activeSubTab = d.activeSubTab;
