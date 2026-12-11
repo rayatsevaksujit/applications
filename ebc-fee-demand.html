@@ -1425,7 +1425,7 @@
         <h3>📌 वापरण्याचे महत्त्वाचे नियम व प्रमुख सुविधा:</h3>
         <ul>
           <li><strong>शाळेचे नाव, युडायस (UDISE) व वर्ष:</strong> ही माहिती अचूक भरा — सर्व याद्या, गोषवारे व <strong>मंजुरी आदेश (A4)</strong> वर ती आपोआप प्रिंट होते.</li>
-          <li><strong>विद्यार्थी निवड, प्रवेश दिनांक व कामाचे दिवस:</strong> नावासमोरील चेकबॉक्सने विद्यार्थी यादीत ठेवता/काढता येतो; तसेच पहिल्या ओळीत भरलेला दिनांक व कामाचे दिवस खाली सर्व विद्यार्थ्यांना लागू होतात.</li>
+          <li><strong>विद्यार्थी निवड, प्रवेश दिनांक व कामाचे दिवस:</strong> नावासमोरील चेकबॉक्सने विद्यार्थी यादीत ठेवता/काढता येतो; तसेच ज्या ओळीत प्रवेश दिनांक बदलाल त्या ओळीपासून खालील सर्व विद्यार्थ्यांना तो दिनांक लागू होतो; कामाचे दिवस पहिल्या ओळीतून खाली लागू होतात.</li>
           <li><strong>सर्वत्र थेट बदल व एकत्रित आदेश:</strong> मागील कोणत्याही पानावर फी दर बदलल्यास <strong>एकत्रित गोषवारा (१ पान)</strong> व <strong>मंजुरी आदेश (A4)</strong> मधील रक्कम आपोआप बदलते; आदेशातील मजकूर व रक्कम थेट एडीटही करता येते.</li>
           <li><strong>सेव्ह, Excel (.xlsx) व Print:</strong> काम झाल्यावर <strong>💾 सेव्ह करा</strong> बटण दाबा जेणेकरून ब्राउझरमध्ये डेटा सुरक्षित राहील; संपूर्ण विभागाच्या शीट्स <strong>Excel (.xlsx)</strong> मध्ये डाउनलोड करता येतात व स्वच्छ <strong>A4 Print / PDF</strong> काढता येते.</li>
         </ul>
@@ -3334,9 +3334,11 @@
 
     function onAdmDateCellChange(id, rawValue, isTopRow) {
       const formatted = formatDateDDMMYYYY(rawValue);
-      const yr = document.getElementById("academicYear").value.trim();
-      const targets = isTopRow
-        ? getVisibleStudents().filter(st => st.selected !== false)
+      const visible = getVisibleStudents();
+      const startIndex = visible.findIndex(st => st.id === id);
+      // ज्या विद्यार्थ्याच्या ओळीत दिनांक बदलला, त्या ओळीपासून खालील सर्व विद्यार्थ्यांना तोच दिनांक लागू होईल.
+      const targets = startIndex >= 0
+        ? visible.slice(startIndex)
         : [allStudents.find(x => x.id === id)].filter(Boolean);
       targets.forEach(st => {
         // प्रवेश दिनांक ही केवळ नोंदीसाठी आहे; ती बदलल्याने प्रवेश फी किंवा नवीन/जुना दर्जा बदलू नये.
