@@ -1228,6 +1228,10 @@
       body.print-student-pages #paginatedStudentPrint { display: block !important; }
       .student-print-page { break-after: page; page-break-after: always; }
       .student-print-page:last-child { break-after: auto; page-break-after: auto; }
+      body.print-student-pages #mainSheetPanel > .sheet-title { display: none !important; }
+      .student-print-page .student-print-heading { text-align: center; margin: 0 0 7px; line-height: 1.2; }
+      .student-print-page .student-print-heading .student-print-topic { font-size: 10px; font-weight: 600; margin-bottom: 3px; }
+      .student-print-page .student-print-heading .student-print-school { font-size: 19px; font-weight: 800; }
       .student-print-page table { page-break-inside: auto; }
       .student-print-page tr { break-inside: avoid; page-break-inside: avoid; }
       .student-print-carry td, .student-print-subtotal td, .student-print-running td { font-weight: 700 !important; background: #f1f5f9 !important; }
@@ -2507,6 +2511,8 @@
       const students = getVisibleStudents().filter(st => st.selected !== false);
       if (!students.length) return;
       const thead = document.getElementById("ebcThead")?.innerHTML || "";
+      const printTopic = (document.getElementById("sheetMainHeading")?.textContent || "EBC / BC फी मागणी पत्रक").trim();
+      const printSchool = (document.getElementById("sheetSchoolLine")?.textContent || "").trim();
       const isJuniorList = activeSubTab === "jrBoys" || activeSubTab === "jrGirls";
       const multiStream = isJuniorList && getEnabledJuniorStreams().length > 1;
       const months = getActiveMonths();
@@ -2562,7 +2568,7 @@
         const carryHtml = start > 0 ? blankCells("मागील पानावरून (एकत्रित)", prior, "student-print-carry") : "";
         const pageTotalHtml = blankCells("या पानाची बेरीज", pageSum, "student-print-subtotal");
         const runningHtml = start > 0 ? blankCells("एकूण बेरीज (मागील + चालू पान)", cumulative, "student-print-running") : "";
-        pages.push('<div class="student-print-page"><div style="text-align:right;font-size:10px;font-weight:700;margin-bottom:4px;">पान ' + toMarathi(pages.length+1) + ' / ' + toMarathi(Math.ceil(students.length/pageSize)) + '</div><table class="ebc-table"><thead>' + thead + '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + carryHtml + pageTotalHtml + runningHtml + '</tfoot></table></div>');
+        pages.push('<div class="student-print-page"><div class="student-print-heading"><div class="student-print-topic">' + esc(printTopic) + '</div><div class="student-print-school">' + esc(printSchool) + '</div></div><div style="text-align:right;font-size:10px;font-weight:700;margin-bottom:4px;">पान ' + toMarathi(pages.length+1) + ' / ' + toMarathi(Math.ceil(students.length/pageSize)) + '</div><table class="ebc-table"><thead>' + thead + '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + carryHtml + pageTotalHtml + runningHtml + '</tfoot></table></div>');
       }
       host.innerHTML = pages.join("");
       document.body.classList.add("print-student-pages");
