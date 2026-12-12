@@ -2508,14 +2508,23 @@
       host.innerHTML = "";
       if (isSummary || isOrder) return;
 
-      const students = getVisibleStudents().filter(st => st.selected !== false);
-      if (!students.length) return;
+      const visibleStudents = getVisibleStudents().filter(st => st.selected !== false);
+      if (!visibleStudents.length) return;
       const thead = document.getElementById("ebcThead")?.innerHTML || "";
-      const printTopic = (document.getElementById("sheetMainHeading")?.textContent || "EBC / BC फी मागणी पत्रक").trim();
+      const baseTopic = (document.getElementById("sheetMainHeading")?.textContent || "EBC / BC फी मागणी पत्रक").trim();
       const printSchool = (document.getElementById("sheetSchoolLine")?.textContent || "").trim();
       const isJuniorList = activeSubTab === "jrBoys" || activeSubTab === "jrGirls";
-      const multiStream = isJuniorList && getEnabledJuniorStreams().length > 1;
+      const genderLabel = activeSubTab === "jrBoys" ? "मुले" : "मुली";
+      const streamGroups = isJuniorList
+        ? getEnabledJuniorStreams().map(sk => ({
+            key: sk,
+            label: (JUNIOR_RATES[sk]?.label || sk) + " विभाग — " + genderLabel,
+            students: visibleStudents.filter(st => st.stream === sk)
+          })).filter(group => group.students.length)
+        : [{ key: "all", label: "", students: visibleStudents }];
+
       const months = getActiveMonths();
+      const multiStream = isJuniorList && getEnabledJuniorStreams().length > 1;
       const colCount = 11 + (multiStream ? 1 : 0) + (isJuniorList ? 1 : 0) + months.length;
       const admIdx = 3 + (multiStream ? 1 : 0);
       const t1Idx = admIdx + 1, t2Idx = admIdx + 2;
@@ -2525,51 +2534,52 @@
       const blankCells = (label, sums, cls) => {
         const cells = Array(colCount).fill("");
         cells[0] = label;
-        cells[1] = "";
-        cells[2] = "";
         cells[admIdx] = money(sums.adm);
         cells[t1Idx] = money(sums.t1);
         cells[t2Idx] = money(sums.t2);
         if (isJuniorList) cells[labIdx] = money(sums.lab);
         cells[totalIdx] = money(sums.total);
-        const firstMoneyCol = admIdx;
-        const before = firstMoneyCol;
-        const after = colCount - (totalIdx + 1);
-        return '<tr class="' + cls + '"><td colspan="' + before + '" style="text-align:right;">' + esc(label) + '</td>' +
-          cells.slice(firstMoneyCol, totalIdx + 1).map(v => '<td class="tc">' + v + '</td>').join("") +
-          (after > 0 ? '<td colspan="' + after + '"></td>' : '') + '</tr>';
+        return '<tr class="' + cls + '"><td colspan="' + admIdx + '" style="text-align:right;">' + esc(label) + '</td>' +
+          cells.slice(admIdx, totalIdx + 1).map(v => '<td class="tc">' + v + '</td>').join("") +
+          (colCount > totalIdx + 1 ? '<td colspan="' + (colCount - totalIdx - 1) + '"></td>' : '') + '</tr>';
       };
       const listFontSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--print-list-font")) || 12;
       const pageSize = Math.max(12, Math.min(18, Math.round(16 * 12 / listFontSize)));
-      let cumulative = { adm:0, t1:0, t2:0, lab:0, total:0 };
+      const totalPages = streamGroups.reduce((n, group) => n + Math.ceil(group.students.length / pageSize), 0);
       const pages = [];
-      for (let start=0; start<students.length; start+=pageSize) {
-        const chunk = students.slice(start,start+pageSize);
-        const pageSum = { adm:0, t1:0, t2:0, lab:0, total:0 };
-        const bodyRows = chunk.map((st, i) => {
-          const fees = computeFees(st);
-          pageSum.adm += fees.admFee; pageSum.t1 += fees.t1; pageSum.t2 += fees.t2;
-          pageSum.lab += fees.labFee; pageSum.total += fees.total;
-          const original = document.querySelector('#ebcTbody tr:not(.excluded-row)') ;
-          const row = Array.from(document.querySelectorAll('#ebcTbody tr')).find(el =>
-            el.querySelector('input[onchange*="toggleStudentSelected(' + st.id + '"]'));
-          if (row) {
-            const clone = row.cloneNode(true);
-            const sr = clone.cells[0]; if (sr) sr.textContent = toMarathi(start + i + 1);
-            return clone.outerHTML.replace(/<input[^>]*>/g, (tag) => {
-              const val = tag.match(/value="([^"]*)"/);
-              return val ? esc(val[1]) : "";
-            });
-          }
-          return '<tr><td class="tc">' + toMarathi(start+i+1) + '</td><td>' + esc(st.name) + '</td><td class="tc">' + esc(st.currStd) + '</td><td colspan="' + (colCount-3) + '"></td></tr>';
-        }).join("");
-        const prior = { ...cumulative };
-        Object.keys(cumulative).forEach(k => cumulative[k] += pageSum[k]);
-        const carryHtml = start > 0 ? blankCells("मागील पानावरून (एकत्रित)", prior, "student-print-carry") : "";
-        const pageTotalHtml = blankCells("या पानाची बेरीज", pageSum, "student-print-subtotal");
-        const runningHtml = start > 0 ? blankCells("एकूण बेरीज (मागील + चालू पान)", cumulative, "student-print-running") : "";
-        pages.push('<div class="student-print-page"><div class="student-print-heading"><div class="student-print-topic">' + esc(printTopic) + '</div><div class="student-print-school">' + esc(printSchool) + '</div></div><div style="text-align:right;font-size:10px;font-weight:700;margin-bottom:4px;">पान ' + toMarathi(pages.length+1) + ' / ' + toMarathi(Math.ceil(students.length/pageSize)) + '</div><table class="ebc-table"><thead>' + thead + '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + carryHtml + pageTotalHtml + runningHtml + '</tfoot></table></div>');
-      }
+      let pageNumber = 0;
+
+      streamGroups.forEach(group => {
+        let cumulative = { adm:0, t1:0, t2:0, lab:0, total:0 };
+        for (let start = 0; start < group.students.length; start += pageSize) {
+          const chunk = group.students.slice(start, start + pageSize);
+          const pageSum = { adm:0, t1:0, t2:0, lab:0, total:0 };
+          const bodyRows = chunk.map((st, i) => {
+            const fees = computeFees(st);
+            pageSum.adm += fees.admFee; pageSum.t1 += fees.t1; pageSum.t2 += fees.t2;
+            pageSum.lab += fees.labFee; pageSum.total += fees.total;
+            const row = Array.from(document.querySelectorAll("#ebcTbody tr")).find(el =>
+              el.querySelector('input[onchange*="toggleStudentSelected(' + st.id + '"]'));
+            if (row) {
+              const clone = row.cloneNode(true);
+              const sr = clone.cells[0]; if (sr) sr.textContent = toMarathi(start + i + 1);
+              return clone.outerHTML.replace(/<input[^>]*>/g, tag => {
+                const val = tag.match(/value="([^"]*)"/);
+                return val ? esc(val[1]) : "";
+              });
+            }
+            return '<tr><td class="tc">' + toMarathi(start+i+1) + '</td><td>' + esc(st.name) + '</td><td class="tc">' + esc(st.currStd) + '</td><td colspan="' + (colCount-3) + '"></td></tr>';
+          }).join("");
+          const prior = { ...cumulative };
+          Object.keys(cumulative).forEach(k => cumulative[k] += pageSum[k]);
+          const carryHtml = start > 0 ? blankCells("मागील पानावरून (एकत्रित)", prior, "student-print-carry") : "";
+          const pageTotalHtml = blankCells("या पानाची बेरीज", pageSum, "student-print-subtotal");
+          const runningHtml = start > 0 ? blankCells("एकूण बेरीज (मागील + चालू पान)", cumulative, "student-print-running") : "";
+          pageNumber++;
+          const topic = baseTopic + (group.label ? " — " + group.label : "");
+          pages.push('<div class="student-print-page"><div class="student-print-heading"><div class="student-print-topic">' + esc(topic) + '</div><div class="student-print-school">' + esc(printSchool) + '</div></div><div style="text-align:right;font-size:10px;font-weight:700;margin-bottom:4px;">पान ' + toMarathi(pageNumber) + ' / ' + toMarathi(totalPages) + '</div><table class="ebc-table"><thead>' + thead + '</thead><tbody>' + bodyRows + '</tbody><tfoot>' + carryHtml + pageTotalHtml + runningHtml + '</tfoot></table></div>');
+        }
+      });
       host.innerHTML = pages.join("");
       document.body.classList.add("print-student-pages");
     }
