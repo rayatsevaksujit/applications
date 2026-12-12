@@ -1441,7 +1441,7 @@
         <h3>📌 वापरण्याचे महत्त्वाचे नियम व प्रमुख सुविधा:</h3>
         <ul>
           <li><strong>शाळेचे नाव, युडायस (UDISE) व वर्ष:</strong> ही माहिती अचूक भरा — सर्व याद्या, गोषवारे व <strong>मंजुरी आदेश (A4)</strong> वर ती आपोआप प्रिंट होते.</li>
-          <li><strong>विद्यार्थी निवड, प्रवेश दिनांक व कामाचे दिवस:</strong> नावासमोरील चेकबॉक्सने विद्यार्थी यादीत ठेवता/काढता येतो; तसेच ज्या ओळीत प्रवेश दिनांक बदलाल त्या ओळीपासून खालील सर्व विद्यार्थ्यांना तो दिनांक लागू होतो; कामाचे दिवस पहिल्या ओळीतून खाली लागू होतात.</li>
+          <li><strong>विद्यार्थी निवड, प्रवेश दिनांक व कामाचे दिवस:</strong> ज्या ओळीत प्रवेश दिनांक बदलाल त्या ओळीपासून खालील विद्यार्थ्यांना तो दिनांक लागू होतो. उच्च माध्यमिकमध्ये समान शाखा व इयत्तेतील मुले-मुलींच्या समांतर नोंदींमध्ये प्रवेश दिनांक व कामाचे दिवस आपोआप समान होतील; नावे व फी बदलणार नाहीत.</li>
           <li><strong>सर्वत्र थेट बदल व एकत्रित आदेश:</strong> मागील कोणत्याही पानावर फी दर बदलल्यास <strong>एकत्रित गोषवारा (१ पान)</strong> व <strong>मंजुरी आदेश (A4)</strong> मधील रक्कम आपोआप बदलते; आदेशातील मजकूर व रक्कम थेट एडीटही करता येते.</li>
           <li><strong>सेव्ह, Excel (.xlsx) व Print:</strong> काम झाल्यावर <strong>💾 सेव्ह करा</strong> बटण दाबा जेणेकरून ब्राउझरमध्ये डेटा सुरक्षित राहील; संपूर्ण विभागाच्या शीट्स <strong>Excel (.xlsx)</strong> मध्ये डाउनलोड करता येतात व स्वच्छ <strong>A4 Print / PDF</strong> काढता येते.</li>
         </ul>
@@ -3393,17 +3393,34 @@
       scheduleAutoSave();
     }
 
+    // उच्च माध्यमिकमध्ये मुले-मुलींच्या समान शाखा व इयत्तेतील क्रमांकानुसार नोंदी जोडून ठेवतो.
+    // केवळ प्रवेश दिनांक व कामाचे दिवस समक्रमित होतात; नावे, फी, निवड व इतर माहिती बदलत नाही.
+    function getJuniorGenderCounterpart(st) {
+      if (!st || !st.stream || !["male", "female"].includes(st.genderNorm)) return null;
+      const stObj = juniorStreams[st.stream];
+      if (!stObj) return null;
+      const listKey = st.currStd === "११ वी" ? "xi" : (st.currStd === "१२ वी" ? "xii" : "");
+      if (!listKey) return null;
+      const sameGender = stObj[listKey].filter(x => x.genderNorm === st.genderNorm);
+      const ownIndex = sameGender.findIndex(x => x.id === st.id);
+      if (ownIndex < 0) return null;
+      const otherGender = st.genderNorm === "male" ? "female" : "male";
+      return stObj[listKey].filter(x => x.genderNorm === otherGender)[ownIndex] || null;
+    }
+
     function onAdmDateCellChange(id, rawValue, isTopRow) {
       const formatted = formatDateDDMMYYYY(rawValue);
       const visible = getVisibleStudents();
       const startIndex = visible.findIndex(st => st.id === id);
-      // ज्या विद्यार्थ्याच्या ओळीत दिनांक बदलला, त्या ओळीपासून खालील सर्व विद्यार्थ्यांना तोच दिनांक लागू होईल.
+      // बदललेल्या ओळीपासून खालील दिनांक चालू राहतो; त्याच शाखा/इयत्तेतील मुली/मुलांच्या समांतर नोंदीतही लागू होतो.
       const targets = startIndex >= 0
         ? visible.slice(startIndex)
         : [allStudents.find(x => x.id === id)].filter(Boolean);
       targets.forEach(st => {
         // प्रवेश दिनांक ही केवळ नोंदीसाठी आहे; ती बदलल्याने प्रवेश फी किंवा नवीन/जुना दर्जा बदलू नये.
         st.admDate = formatted;
+        const counterpart = getJuniorGenderCounterpart(st);
+        if (counterpart) counterpart.admDate = formatted;
       });
       renderAll();
       scheduleAutoSave();
@@ -3417,6 +3434,11 @@
       targets.forEach(st => {
         if (!st.workdays) st.workdays = {};
         st.workdays[month] = cleanVal;
+        const counterpart = getJuniorGenderCounterpart(st);
+        if (counterpart) {
+          if (!counterpart.workdays) counterpart.workdays = {};
+          counterpart.workdays[month] = cleanVal;
+        }
       });
       renderTableOnly();
       scheduleAutoSave();
