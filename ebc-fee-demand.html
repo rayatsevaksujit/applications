@@ -1617,13 +1617,6 @@
           </div>
         </div>
 
-        <div class="no-print" id="jrSeparatePrintToolbar" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0 12px;padding:9px 11px;border:1px solid #a7f3d0;border-radius:9px;background:#f0fdf4;">
-          <strong style="font-size:12px;">🖨️ शाखेनुसार स्वतंत्र यादी प्रिंट:</strong>
-          <button class="btn btn-primary" type="button" onclick="printJuniorStreamList('arts')">आर्ट्स यादी</button>
-          <button class="btn btn-primary" type="button" onclick="printJuniorStreamList('commerce')">कॉमर्स यादी</button>
-          <button class="btn btn-primary" type="button" onclick="printJuniorStreamList('science')">विज्ञान यादी</button>
-          <span style="font-size:11px;color:#475569;">सध्या निवडलेल्या मुले / मुली टॅबमधील यादी स्वतंत्र प्रिंट होईल. गोषवाऱ्यात प्रत्येक ब्लॉकसमोरील “फक्त हा प्रिंट करा” वापरा.</span>
-        </div>
         <div class="jr-streams-panel" id="juniorStreamsPanel" style="display:block;margin-top:0;">
           <div class="jr-streams-title">🎓 विभाग निवडा (आर्ट्स / कॉमर्स / विज्ञान) व त्यानुसार ११ वी / १२ वी Excel किंवा CSV अपलोड करा:</div>
           <div class="jr-streams-grid" id="jrStreamsContainer"></div>
@@ -1805,6 +1798,11 @@
         <button class="btn btn-purple" id="exportFullWbBtn" type="button" onclick="exportFullSectionExcel()" title="या विभागातील सर्व याद्या व गोषवारे एकाच Excel (.xlsx) फाईलमध्ये डाउनलोड करा">📗 संपूर्ण विभाग Excel (.xlsx)</button>
         <button class="btn btn-green" type="button" onclick="exportCSV()">📥 CSV Download</button>
         <button class="btn btn-primary" id="printBtn" type="button" onclick="printReport()">🖨️ Print / PDF (आडवी)</button>
+        <span id="jrSeparatePrintActions" class="no-print" style="display:none;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-primary" type="button" onclick="printJuniorStreamList('arts')" style="padding:7px 10px;font-size:12px;">आर्ट्स यादी</button>
+          <button class="btn btn-primary" type="button" onclick="printJuniorStreamList('commerce')" style="padding:7px 10px;font-size:12px;">कॉमर्स यादी</button>
+          <button class="btn btn-primary" type="button" onclick="printJuniorStreamList('science')" style="padding:7px 10px;font-size:12px;">विज्ञान यादी</button>
+        </span>
       </div>
     </section>
 
@@ -2327,6 +2325,10 @@
 
       const expRow = document.getElementById("sharedExportRow");
       if (expRow) expRow.style.display = showResults ? "flex" : "none";
+
+      const jrPrintActions = document.getElementById("jrSeparatePrintActions");
+      if (jrPrintActions) jrPrintActions.style.display =
+        (showResults && isJunior && (activeSubTab === "jrBoys" || activeSubTab === "jrGirls")) ? "inline-flex" : "none";
 
       const fullBtn = document.getElementById("exportFullWbBtn");
       if (fullBtn) {
