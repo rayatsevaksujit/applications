@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Yatra+One&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     @font-face {
@@ -1231,14 +1232,26 @@
       body.print-student-pages #mainSheetPanel > .sheet-title { display: none !important; }
       .student-print-page .student-print-heading { text-align: center; margin: 0 0 7px; line-height: 1.2; }
       .student-print-page .student-print-heading .student-print-topic { font-size: 10px; font-weight: 600; margin-bottom: 3px; }
-      .student-print-page .student-print-heading .student-print-school { font-size: 19px; font-weight: 800; }
+      .student-print-page .student-print-heading .student-print-school {
+        font-family: 'Yatra One', 'Sakal Marathi', 'Noto Sans Devanagari', serif !important;
+        font-size: 21px;
+        font-weight: 700;
+        line-height: 1.35;
+        color: #111827;
+      }
       .student-print-page table { page-break-inside: auto; }
       .student-print-page tr { break-inside: avoid; page-break-inside: avoid; }
       .student-print-carry td, .student-print-subtotal td, .student-print-running td { font-weight: 700 !important; background: #f1f5f9 !important; }
       .student-print-carry td:first-child, .student-print-subtotal td:first-child, .student-print-running td:first-child { text-align: right; }
       .sheet-title { margin-bottom: 8px; }
       .sheet-title .l1 { font-size: calc(var(--print-list-font, 12px) + 2.5px); line-height: 1.3; }
-      .sheet-title .l2 { font-size: calc(var(--print-list-font, 12px) + 1px); margin-top: 3px; }
+      .sheet-title .l2 {
+        font-family: 'Yatra One', 'Sakal Marathi', 'Noto Sans Devanagari', serif !important;
+        font-size: calc(var(--print-list-font, 12px) + 2px);
+        font-weight: 700;
+        line-height: 1.35;
+        margin-top: 3px;
+      }
       table.ebc-table {
         width: calc(100% - 2px);
         max-width: 100%;
