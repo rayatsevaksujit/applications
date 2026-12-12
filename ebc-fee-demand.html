@@ -1432,7 +1432,7 @@
             <li>उच्च माध्यमिक विभागाचा (११ वी व १२ वी) डेटा आपल्याला <strong>Saral Student Portal</strong> मधून घ्यावा लागेल.</li>
             <li>Saral मधून <strong>प्रत्येक वर्गाचा व शाखेचा Catalogue (आर्ट्स / कॉमर्स / विज्ञान तसेच ११ वी व १२ वी) वेगवेगळा डाउनलोड करून</strong> इकडे अपलोड करावा लागेल.</li>
             <li>सॉफ्टवेअरमध्ये संबंधित शाखेचा चेकबॉक्स टिक करा आणि <strong>📥 ११ वी</strong> व <strong>📥 १२ वी</strong> चे वेगवेगळे Catalogue अपलोड करा (एकावेळी २-३ तुकड्यांच्या फाईल्स सिलेक्ट करता येतात).</li>
-            <li>मुले व मुली याद्या, सायन्स लॅब फी आणि प्रत्येक इयत्ता/शाखा/मुले-मुली स्वतंत्र गोषवारा आपोआप तयार होतो.</li>
+            <li>मुले व मुलींच्या स्वतंत्र याद्या राहतील; गोषवाऱ्यात ११ वी, १२ वी व मुले-मुली एकत्र करून फक्त शाखेनुसार (आर्ट्स / कॉमर्स / विज्ञान) स्वतंत्र गोषवारा तयार होतो.</li>
           </ul>
         </div>
       </div>
@@ -3668,46 +3668,26 @@
     }
 
     function getJrSummaryBlocks(mode, activeJrList) {
+      // ११ वी + १२ वी आणि मुले + मुली एकत्र; प्रत्येक शाखेचा स्वतंत्र गोषवारा.
       const blocks = [];
       getEnabledJuniorStreams().forEach(sk => {
         const meta = JUNIOR_RATES[sk];
         const stObj = juniorStreams[sk];
         const sub = activeJrList.filter(s => s.stream === sk);
-        if (mode === "splitStd") {
-          const activeClasses = [];
-          if (stObj.xi.length > 0 || sub.some(s => s.currStd === "११ वी")) activeClasses.push("११ वी");
-          if (stObj.xii.length > 0 || sub.some(s => s.currStd === "१२ वी")) activeClasses.push("१२ वी");
-          if (!activeClasses.length) activeClasses.push("११ वी");
-          activeClasses.forEach(cls => {
-            [["मुले", "male"], ["मुली", "female"]].forEach(([gLabel, gKey]) => {
-              const stuList = sub.filter(s => s.currStd === cls && s.genderNorm === gKey);
-              const stats = buildJrGenderStats(stuList, [cls]);
-              blocks.push({
-                title: `गोषवारा - ${cls} ${meta.short} (${gLabel}) [${meta.label}]`,
-                sheetName: `${cls}_${meta.short}_${gLabel}`,
-                streamKey: sk,
-                genderKey: gKey,
-                classes: [cls],
-                rows: stats.rows,
-                tot: stats.tot
-              });
-            });
-          });
-        } else {
-          [["मुले", "male"], ["मुली", "female"]].forEach(([gLabel, gKey]) => {
-            const stuList = sub.filter(s => s.genderNorm === gKey);
-            const stats = buildJrGenderStats(stuList, ["११ वी", "१२ वी"]);
-            blocks.push({
-              title: `गोषवारा ${gLabel} (११ वी व १२ वी - ${meta.label})`,
-              sheetName: `${meta.short}_${gLabel}_11_12`,
-              streamKey: sk,
-              genderKey: gKey,
-              classes: ["११ वी", "१२ वी"],
-              rows: stats.rows,
-              tot: stats.tot
-            });
-          });
-        }
+        const activeClasses = [];
+        if (stObj.xi.length > 0 || sub.some(s => s.currStd === "११ वी")) activeClasses.push("११ वी");
+        if (stObj.xii.length > 0 || sub.some(s => s.currStd === "१२ वी")) activeClasses.push("१२ वी");
+        if (!activeClasses.length) activeClasses.push("११ वी", "१२ वी");
+        const stats = buildJrGenderStats(sub, activeClasses);
+        blocks.push({
+          title: `गोषवारा - ${meta.label} (११ वी व १२ वी - मुले व मुली एकत्र)`,
+          sheetName: `${meta.short}_एकत्र_11_12`,
+          streamKey: sk,
+          genderKey: "all",
+          classes: activeClasses,
+          rows: stats.rows,
+          tot: stats.tot
+        });
       });
       return blocks;
     }
@@ -4006,12 +3986,7 @@
         const blocks = getJrSummaryBlocks(jrSumSplitMode, activeJr);
         const toolbarHtml = `
           <div class="jr-sum-toolbar no-print">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <span style="font-size:11.5px;font-weight:700;color:#14345b;">गोषवारा प्रकार:</span>
-              <button type="button" class="tab-btn ${jrSumSplitMode === 'splitStd' ? 'active' : ''}" onclick="setJrSumSplitMode('splitStd')">📑 ११ वी / १२ वी × मुले / मुली (प्रत्येक वेगळा)</button>
-              <button type="button" class="tab-btn ${jrSumSplitMode === 'mergedStd' ? 'active' : ''}" onclick="setJrSumSplitMode('mergedStd')">📊 ११+१२ एकत्र (शाखा × मुले / मुली)</button>
-            </div>
-            <span style="font-size:11px;color:#475569;">प्रत्येक गोषवाऱ्यावरील <strong>🖨️ फक्त हा प्रिंट करा</strong> ने स्वतंत्र प्रिंट निघते</span>
+            <span style="font-size:11.5px;color:#475569;">११ वी व १२ वीचे मुले-मुली एकत्रित; फक्त आर्ट्स, कॉमर्स व विज्ञान शाखांचे स्वतंत्र गोषवारे. प्रत्येक गोषवाऱ्यावरील <strong>🖨️ फक्त हा प्रिंट करा</strong> ने स्वतंत्र प्रिंट निघते.</span>
           </div>
         `;
         containerEl.innerHTML = toolbarHtml + blocks.map((blk, idx) => renderJrSummaryBlockCard(blk, idx)).join("");
