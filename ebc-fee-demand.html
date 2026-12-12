@@ -1471,6 +1471,9 @@
         <button class="btn" type="button" onclick="openEbcGuide()" title="EBC कसे वापरायचे व नियम पुन्हा पहा">📖 वापर सूचना</button>
         <span id="saveStateBadge" style="font-size:11px;font-weight:700;color:#475569;padding:2px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;"></span>
         <button class="btn btn-green" id="saveBrowserBtn" type="button" onclick="saveAllToBrowser(true)" title="सर्व डेटा व सेटिंग्ज या ब्राउझरमध्ये सेव्ह करा">💾 सेव्ह करा</button>
+        <button class="btn" type="button" onclick="exportEbcBackup()" title="सर्व डेटा एका फाईलमध्ये डाउनलोड करा">📤 सर्व डेटा Export</button>
+        <button class="btn" type="button" onclick="document.getElementById('ebcBackupImportFile').click()" title="दुसऱ्या कॉम्प्युटरवरील बॅकअप फाईलमधून डेटा आणा">📥 डेटा Import</button>
+        <input id="ebcBackupImportFile" type="file" accept=".json,application/json" style="display:none" onchange="importEbcBackupFile(this)" />
         <button class="btn btn-danger-soft" id="clearBrowserBtn" type="button" onclick="clearAllSavedData()" title="ब्राउझरमध्ये सेव्ह केलेला सर्व डेटा साफ करा">🗑️ साफ करा</button>
       </div>
 
@@ -2085,6 +2088,63 @@
         if (showBannerMsg) {
           setBanner("⚠️ ब्राउझरमध्ये सेव्ह करता आले नाही (Storage मर्यादा / Private Mode): " + esc(err.message), true);
         }
+      }
+    }
+
+    // सर्व शाळा/विद्यार्थी डेटा, दर, याद्या व सेटिंग्ज एका JSON बॅकअपमध्ये.
+    function exportEbcBackup() {
+      try {
+        saveAllToBrowser(false);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) throw new Error("सेव्ह केलेला डेटा उपलब्ध नाही.");
+        const data = JSON.parse(raw);
+        const blob = new Blob([JSON.stringify({
+          app: "EBC_FEE_DEMAND_BACKUP",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data
+        }, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const school = (data.schoolName || "School").replace(/[^a-zA-Z0-9\\u0900-\\u097F_-]+/g, "_").slice(0, 45);
+        a.href = url;
+        a.download = `EBC_Backup_${school}_${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setBanner("✅ संपूर्ण डेटा व सेटिंग्जची बॅकअप फाईल डाउनलोड झाली आहे. ती दुसऱ्या कॉम्प्युटरमध्ये घेऊन तेथे Import करा.");
+      } catch (err) {
+        console.error(err);
+        setBanner("⚠️ बॅकअप तयार करता आला नाही: " + esc(err.message), true);
+      }
+    }
+
+    async function importEbcBackupFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const backup = JSON.parse(await file.text());
+        if (!backup || backup.app !== "EBC_FEE_DEMAND_BACKUP" || backup.version !== 1 ||
+            !backup.data || typeof backup.data !== "object" ||
+            !Array.isArray(backup.data.importedCatalogueAll) ||
+            !backup.data.juniorStreams || typeof backup.data.juniorStreams !== "object") {
+          throw new Error("ही EBC ची योग्य बॅकअप फाईल नाही किंवा फाईल अपूर्ण आहे.");
+        }
+        const studentCount = backup.data.importedCatalogueAll.length +
+          JR_STREAM_KEYS.reduce((n, sk) => n +
+            (Array.isArray(backup.data.juniorStreams[sk]?.xi) ? backup.data.juniorStreams[sk].xi.length : 0) +
+            (Array.isArray(backup.data.juniorStreams[sk]?.xii) ? backup.data.juniorStreams[sk].xii.length : 0), 0);
+        const schoolLabel = backup.data.schoolName || "शाळेची माहिती उपलब्ध नाही";
+        if (!confirm(`बॅकअप फाईलमध्ये शाळा: ${schoolLabel}\nएकूण विद्यार्थी नोंदी: ${studentCount}\n\nहा डेटा या कॉम्प्युटरवरील सध्याच्या EBC डेटाच्या जागी लोड होईल. आधीचा डेटा जतन करायचा असल्यास आधी Export करा. पुढे जायचे का?`)) return;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(backup.data));
+        alert("✅ बॅकअप डेटा स्वीकारला आहे. पेज पुन्हा लोड करून सर्व माहिती आणली जाईल.");
+        window.location.reload();
+      } catch (err) {
+        console.error(err);
+        alert("डेटा Import करता आला नाही: " + (err.message || "अज्ञात त्रुटी"));
+      } finally {
+        input.value = "";
       }
     }
 
