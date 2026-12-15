@@ -3488,12 +3488,18 @@
 
     function onWorkdayCellChange(id, month, rawValue, isTopRow) {
       const cleanVal = toEnglishDigits(rawValue).trim();
-      const targets = isTopRow
-        ? getVisibleStudents().filter(st => st.selected !== false)
-        : [allStudents.find(x => x.id === id)].filter(Boolean);
+      // कोणत्याही ओळीतील दिवस बदलल्यास त्या ओळीपासून खालील सर्व विद्यार्थ्यांना
+      // त्याच महिन्यासाठी लागू करा. शोध/निवड (checkbox) यामुळे मधल्या नोंदी वगळल्या जाणार नाहीत.
+      const startIndex = allStudents.findIndex(st => st.id === id);
+      const targets = startIndex >= 0
+        ? allStudents.slice(startIndex)
+        : [allStudents.find(st => st.id === id)].filter(Boolean);
+
       targets.forEach(st => {
         if (!st.workdays) st.workdays = {};
         st.workdays[month] = cleanVal;
+
+        // उच्च माध्यमिकमध्ये त्याच शाखा व इयत्तेतील समांतर मुलगा/मुलगी नोंदीतही तोच बदल.
         const counterpart = getJuniorGenderCounterpart(st);
         if (counterpart) {
           if (!counterpart.workdays) counterpart.workdays = {};
