@@ -257,8 +257,8 @@
       </div>
 
       <div class="flex gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none" id="categoryFilters">
-        <button type="button" data-cat="all" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition cursor-pointer">सर्व साधने (13)</button>
-        <button type="button" data-cat="salary-section" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">💰 वेतन व TDS (5)</button>
+        <button type="button" data-cat="all" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm transition cursor-pointer">सर्व साधने (12)</button>
+        <button type="button" data-cat="salary-section" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">💰 वेतन व TDS (4)</button>
         <button type="button" data-cat="pdf-section" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">📄 PDF साधने (5)</button>
         <button type="button" data-cat="school-section" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">🏫 शालेय व इतर (3)</button>
       </div>
@@ -275,26 +275,11 @@
           <span class="text-xl">💰</span>
           <h2 class="text-base sm:text-lg font-bold text-slate-900">वेतन, आयकर व TDS साधने (Salary & Tax)</h2>
         </div>
-        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">5 Tools</span>
+        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">4 Tools</span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         
-        <!-- 1. TDS / Income Tax प्रणाली -->
-        <a href="tds-income-tax.html" class="tool-card bg-white p-4 rounded-2xl border-2 border-emerald-200 shadow-sm flex items-start gap-3.5 group">
-          <div class="card-icon w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center text-2xl flex-shrink-0">
-            📊
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="bg-emerald-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded uppercase">महत्त्वाचे</span>
-            </div>
-            <h3 class="font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-emerald-600 transition">TDS / Income Tax प्रणाली</h3>
-            <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">मासिक TDS कपात, 24Q विवरण, फॉर्म 16 आणि आयकर कपात नियोजन.</p>
-          </div>
-          <span class="card-arrow text-slate-300 transition-transform font-bold text-base mt-2">→</span>
-        </a>
-
         <!-- 2. ७ वा वेतन आयोग वेतनवाढ -->
         <a href="increment-calculator.html" class="tool-card bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3.5 group">
           <div class="card-icon w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center text-2xl flex-shrink-0">
@@ -528,6 +513,15 @@
                 </span>
                 <span id="ebcAppAction" class="rounded-lg bg-amber-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-amber-700 transition flex-shrink-0">Open Application</span>
               </a>
+              <a href="tds-income-tax.html" target="_blank" rel="noopener noreferrer"
+                 class="group flex items-center gap-3 bg-white border border-emerald-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-emerald-400 transition">
+                <span class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-2xl flex-shrink-0">📊</span>
+                <span class="flex-1 min-w-0">
+                  <span id="tdsAppTitle" class="block font-extrabold text-sm sm:text-base text-slate-900">TDS / Income Tax प्रणाली</span>
+                  <span id="tdsAppDesc" class="block text-xs text-slate-500 mt-0.5">मासिक TDS कपात, 24Q विवरण, फॉर्म 16 आणि आयकर कपात नियोजन</span>
+                </span>
+                <span id="tdsAppAction" class="rounded-lg bg-emerald-600 text-white text-xs font-bold px-3 py-2 group-hover:bg-emerald-700 transition flex-shrink-0">Open Application</span>
+              </a>
             </div>
           </div>
         </div>
@@ -684,11 +678,10 @@
         toolCount: '१३+ Free Tools',
         browserOnly: 'Browser Only',
         search: 'Search any tool (e.g. TDS, Salary, PDF)...',
-        categories: ['All Tools (13)', '💰 Salary & TDS (5)', '📄 PDF Tools (5)', '🏫 School & Other (3)'],
+        categories: ['All Tools (12)', '💰 Salary & TDS (4)', '📄 PDF Tools (5)', '🏫 School & Other (3)'],
         sections: ['Salary, Income Tax & TDS Tools', 'PDF & Document Tools', 'School & Useful Tools'],
-        cardTitles: ['TDS / Income Tax System', '7th Pay Commission Increment', 'Income Tax Comparison (Old vs New)', 'DA Difference Calculator', 'HRA Difference Calculator', 'eDost PDF Edit', 'PDF Tools Plus', 'eDost Scan Clean', 'Photo & Signature Cutter', 'PDF to Excel Converter', 'Number to Words & Age Calculator', 'Staff Approval Calculator', 'Marathi Handwriting Converter'],
+        cardTitles: ['7th Pay Commission Increment', 'Income Tax Comparison (Old vs New)', 'DA Difference Calculator', 'HRA Difference Calculator', 'eDost PDF Edit', 'PDF Tools Plus', 'eDost Scan Clean', 'Photo & Signature Cutter', 'PDF to Excel Converter', 'Number to Words & Age Calculator', 'Staff Approval Calculator', 'Marathi Handwriting Converter'],
         cardDescriptions: [
-          'Monthly TDS deductions, 24Q statements, Form 16 and income tax planning.',
           'Calculate annual increments for 1 July or 1 January.',
           'Compare old and new tax regimes to check which option benefits you more.',
           'Calculate dearness allowance arrears as per government announcements.',
@@ -726,6 +719,8 @@
           dakhalaTitle: isEnglish ? 'Certificate Management' : 'दाखला व्यवस्थापन',
           dakhalaDesc: isEnglish ? 'Student certificates and records' : 'विद्यार्थी दाखले व प्रमाणपत्रे',
           salaryDesc: isEnglish ? 'Salary management application' : 'पगार व्यवस्थापन ॲप्लिकेशन',
+          tdsTitle: isEnglish ? 'TDS / Income Tax System' : 'TDS / Income Tax प्रणाली',
+          tdsDesc: isEnglish ? 'Monthly TDS deductions, 24Q statements and Form 16' : 'मासिक TDS कपात, 24Q विवरण आणि फॉर्म 16',
           ebcTitle: isEnglish ? 'EBC Fee Demand Sheet' : 'EBC फी मागणी पत्रक',
           ebcDesc: isEnglish ? '5th to 12th fee, summary & ZP order' : '५ ते १२ वी सवलत, गोषवारा व आदेश',
           dakhalaAction: 'Login',
@@ -737,6 +732,9 @@
         document.getElementById('dakhalaAppTitle').textContent = officialText.dakhalaTitle;
         document.getElementById('dakhalaAppDesc').textContent = officialText.dakhalaDesc;
         document.getElementById('salaryAppDesc').textContent = officialText.salaryDesc;
+        if (document.getElementById('tdsAppTitle')) document.getElementById('tdsAppTitle').textContent = officialText.tdsTitle;
+        if (document.getElementById('tdsAppDesc')) document.getElementById('tdsAppDesc').textContent = officialText.tdsDesc;
+        if (document.getElementById('tdsAppAction')) document.getElementById('tdsAppAction').textContent = isEnglish ? 'Open Application' : 'ॲप्लिकेशन उघडा';
         if (document.getElementById('ebcAppTitle')) document.getElementById('ebcAppTitle').textContent = officialText.ebcTitle;
         if (document.getElementById('ebcAppDesc')) document.getElementById('ebcAppDesc').textContent = officialText.ebcDesc;
         document.getElementById('dakhalaAppAction').textContent = officialText.dakhalaAction;
@@ -753,7 +751,7 @@
         const search = document.getElementById('toolSearchInput');
         if (search) search.placeholder = isEnglish ? english.search : 'कोणतेही टूल शोधा (उदा. TDS, वेतन, PDF)...';
         document.querySelectorAll('.cat-btn').forEach((el, i) => {
-          const mr = ['सर्व साधने (13)', '💰 वेतन व TDS (5)', '📄 PDF साधने (5)', '🏫 शालेय व इतर (3)'];
+          const mr = ['सर्व साधने (12)', '💰 वेतन व TDS (4)', '📄 PDF साधने (5)', '🏫 शालेय व इतर (3)'];
           el.textContent = isEnglish ? english.categories[i] : mr[i];
         });
         ['salary-section','pdf-section','school-section'].forEach((id, i) => {
@@ -762,12 +760,11 @@
           if (h) h.textContent = isEnglish ? english.sections[i] : mr[i];
         });
         document.querySelectorAll('.tool-card h3').forEach((el, i) => {
-          const mr = ['TDS / Income Tax प्रणाली','७ वा वेतन आयोग वेतनवाढ','आयकर तुलना (Old vs New)','DA फरक कॅलक्युलेटर','HRA फरक कॅलक्युलेटर','eDost PDF Edit','PDF Tools Plus','eDost साथी स्कॅन क्लीन','फोटो व सही कटर','PDF to Excel Converter','अंकी ते अक्षरी व वय गणना','संच मान्यता शिक्षक गणना','मराठी हस्तलिखित कन्व्हर्टर'];
+          const mr = ['७ वा वेतन आयोग वेतनवाढ','आयकर तुलना (Old vs New)','DA फरक कॅलक्युलेटर','HRA फरक कॅलक्युलेटर','eDost PDF Edit','PDF Tools Plus','eDost साथी स्कॅन क्लीन','फोटो व सही कटर','PDF to Excel Converter','अंकी ते अक्षरी व वय गणना','संच मान्यता शिक्षक गणना','मराठी हस्तलिखित कन्व्हर्टर'];
           if (english.cardTitles[i]) el.textContent = isEnglish ? english.cardTitles[i] : mr[i];
         });
         document.querySelectorAll('.tool-card p').forEach((el, i) => {
           const mr = [
-            'मासिक TDS कपात, 24Q विवरण, फॉर्म 16 आणि आयकर कपात नियोजन.',
             '१ जुलै किंवा १ जानेवारी वार्षिक वेतनवाढ (Increment) अचूक गणना.',
             'जुनी व नवीन कर प्रणाली तुलना करून कोणत्या पर्यायात जास्त फायदा आहे ते तपासा.',
             'शासनाने जाहीर केलेल्या महागाई भत्ता फरकाची गणना व पत्रक.',
