@@ -462,7 +462,25 @@ function rForm16(){const e=cur(),c=calc(e);$('#app').innerHTML=`<div class="bar 
 function rSet(){$('#app').innerHTML=`<div style="max-width:560px"><label class="f">शाळेचे नाव</label><input style="width:100%;box-sizing:border-box" value="${esc(S.school)}" oninput="S.school=this.value;save()"><label class="f">TAN</label><input value="${esc(S.tan)}" oninput="S.tan=this.value;save()"><label class="f">पत्ता ओळ</label><input style="width:100%;box-sizing:border-box" value="${esc(S.addr)}" oninput="S.addr=this.value;save()"><label class="f">पगार सुरू होणारे वर्ष (मार्च कोणत्या वर्षाचा; सध्या Mar.${String(S.yr).slice(2)} पासून Feb.${String(S.yr+1).slice(2)})</label><input type="number" value="${S.yr}" oninput="S.yr=+this.value||2025;save()"><h3>विभाग व्यवस्थापन</h3><p class="mut">सुरुवातीला विभाग १ उपलब्ध आहे. आवश्यकतेनुसार + विभाग वाढवा वापरून नवीन विभाग तयार करा. प्रत्येक विभागाची माहिती स्वतंत्र राहते.</p><div class="bar">${Object.keys(DEPTS).map(k=>`<input style="width:230px" value="${esc(DEPTS[k])}" onchange="setDeptName('${k}',this.value)">`).join('')}<button class="pri" onclick="addDept()">+ विभाग वाढवा</button></div><h3>D.A / H.R.A</h3><p class="mut">D.A व H.R.A चे दर बदलणे आणि फरक (arrears) भरणे हे सर्व कर्मचाऱ्यांसाठी एकाच ठिकाणी, वरील <b>D.A / H.R.A दर व फरक</b> पानावर आहे.</p>
 <h3>अक्षरे (फॉन्ट)</h3><div class="bar"><label>फॉन्ट <select onchange="S.font=this.value;save();applyFont()">${[['noto','Noto Sans Devanagari'],['mukta','Mukta'],['hind','Hind'],['sakal','Sakal Marathi']].map(([v,l])=>`<option value="${v}" ${(S.font||'sakal')==v?'selected':''}>${l}</option>`).join('')}</select></label><label>अक्षरांचा आकार <select onchange="S.fs=+this.value;save();applyFont()">${[13,14,15,16,17,18,20].map(v=>`<option ${(S.fs||15)==v?'selected':''}>${v}</option>`).join('')}</select></label></div><p class="mut">सर्व फॉन्टमध्ये अंक नेहमी इंग्रजीत (1, 2, 3) दिसतात. Noto Sans Devanagari, Mukta आणि Hind इंटरनेटवरून येतात. Sakal Marathi तुमच्या संगणकावर इंस्टॉल असेल तरच दिसतो.</p><h3>K.N</h3><div class="bar"><label>K.N % (एकूण पगाराच्या) <input type="number" step="0.01" style="width:80px" value="${S.kn}" oninput="S.kn=+this.value||0;save()"></label></div><p class="mut">K.N = एकूण पगाराच्या त्या %, पूर्ण रुपयांत (पैसे नाहीत, जवळच्या रुपयाला राउंड). हवा तेव्हा रकान्यात थेट बदला.</p><h3>NPS दर</h3><div class="bar"><label>NPS 14% <input type="number" step="0.01" style="width:80px" value="${S.n14}" oninput="S.n14=+this.value||0;save()"></label><label>NPS 10% <input type="number" step="0.01" style="width:80px" value="${S.n10}" oninput="S.n10=+this.value||0;save()"></label><label><input type="checkbox" ${S.npa?'checked':''} onchange="S.npa=this.checked;save()"> NPS All. मध्येही 14% रक्कम भरा</label></div><p class="mut">गणना (Pay + D.A) च्या त्या % नुसार. फक्त NPS लागू असलेल्या कर्मचाऱ्याला (पगार एन्ट्री पानावर चेकबॉक्स). आपोआप भरलेली रक्कम बदलायची असल्यास रकान्यात थेट लिहा.</p><h3>पेज सेटअप (प्रिंट)</h3><div class="bar"><label>कागद <select onchange="S.pg.size=this.value;save();applyPg()">${['A4','A3','Legal','Letter'].map(v=>`<option ${S.pg.size==v?'selected':''}>${v}</option>`).join('')}</select></label><label>दिशा <select onchange="S.pg.or=this.value;save();applyPg()"><option value="landscape" ${S.pg.or=='landscape'?'selected':''}>आडवा (Landscape)</option><option value="portrait" ${S.pg.or=='portrait'?'selected':''}>उभा (Portrait)</option></select></label></div><div class="bar"><label>मार्जिन (mm) <input type="number" min="0" max="40" style="width:80px" value="${S.pg.m}" oninput="S.pg.m=+this.value||0;save();applyPg()"></label><label>स्केल % <input type="number" min="40" max="150" style="width:80px" value="${S.pg.sc}" oninput="S.pg.sc=+this.value||100;save();applyPg()"></label></div><p class="mut">सध्या: A4 आडवा, मार्जिन 8 mm, स्केल 100%. टेबल एका पानात बसत नसेल तर स्केल कमी करा (उद. 85). प्रिंट डायलॉगमध्ये Margins ला Default ठेवा.</p><h3>बॅकअप</h3><p class="mut">डेटा या ब्राउझरमध्ये सेव्ह होतो. दुसऱ्या फोन/संगणकावर नेण्यासाठी किंवा सुरक्षित ठेवण्यासाठी खालील कोड कॉपी करून ठेवा.</p><div class="bar"><button onclick="exp()">बॅकअप कोड तयार करा</button><button class="pri" onclick="imp()">कोडवरून डेटा परत आणा</button></div><textarea id="bk" placeholder="येथे बॅकअप कोड दिसेल / पेस्ट करा"></textarea><h3>शालार्थ पगार शीट Import (१ ते १२ महिने एकत्र)</h3><p class="mut">शालार्थ Abstract Report Excel (.xlsx / .xls) मधील १ ते १२ महिन्यांच्या फाईल्स एकदम अपलोड करून पगार, भत्ते, बँक तपशील व सरकारी कपाती भरा.</p><div class="bar"><button class="pri" onclick="go('shimp')">शालार्थ Excel Import उघडा</button><button onclick="go('f12bb')">Form-12BB / वार्षिक माहिती उघडा</button></div><h3>फक्त याच साईटवरून Export केलेली Backup Excel परत आणा</h3><p class="mut" style="color:#d33">सूचना: फक्त याच पानावरून एक्सपोर्ट केलेली Excel फाईल निवडा. तिच्यात कोणतेही बदल (शीट्स, रकाने, ओळी, नावे) करू नका, नाहीतर माहिती नीट वाचली जाणार नाही. Import केल्यावर सध्याचा डेटा बदलला जाईल. फॉन्टची निवड Excel मध्ये जात नाही.</p><div class="bar"><input type="file" accept=".xlsx" onchange="xiPick(this)"></div><div class="mut" id="xim"></div><div class="bar" id="xia" style="display:none"><button class="pri" onclick="xiApply()">हा डेटा लागू करा (सध्याचा डेटा बदलला जाईल)</button></div><h3>डेटा पुसणे</h3><p class="mut">डेटा फक्त या संगणकाच्या ब्राउझरमध्ये सेव्ह होतो. नवीन वर्षासाठी किंवा दुसऱ्याला संगणक देताना तो पुसा. आधी बॅकअप कोड कॉपी करून ठेवा.</p><div class="bar"><button onclick="clrPay()">फक्त पगाराचे आकडे पुसा (कर्मचारी व सेटिंग्ज तसेच)</button><button onclick="clrAll()" style="border-color:#c0392b">सर्व काही पुसा (पूर्ण रिकामा फॉर्म)</button></div></div>`}
 function exp(){const t=$('#bk');t.value=JSON.stringify(S);t.select();try{document.execCommand('copy')}catch(e){}}
-function imp(){try{const d=JSON.parse($('#bk').value);if(!d.emps)throw 0;if(!confirm('सध्याचा डेटा बदलला जाईल. पुढे जायचे?'))return;S=d;load2()}catch(e){alert('कोड चुकीचा आहे.')}}
+function imp(){
+  try{
+    const d=JSON.parse($('#bk').value);if(!d.emps)throw 0;
+    const hasExisting = (S.emps||[]).some(e => e && (e.rows||[]).some(tdsRowHasData));
+    if (hasExisting) {
+      if (!confirm('🛡️ सुरक्षित रिस्टोअर (Overwrite होणार नाही!):\n\nतुमचा सध्याचा TDS डेटा व इतर आर्थिक वर्षे 100% सुरक्षित राहतील.\nफक्त नवीन कर्मचारी आणि सध्या रिकामे असलेले महिनेच जोडले जातील.\n\nपुढे जायचे का?')) return;
+      const res = tdsSafeMergeEmps(S.emps, d.emps);
+      // Merge any missing FY archives without overwriting existing FYs
+      if (d.fyArchive && typeof d.fyArchive === 'object') {
+        S.fyArchive = S.fyArchive || {};
+        Object.keys(d.fyArchive).forEach(fy => { if (!S.fyArchive[fy]) S.fyArchive[fy] = d.fyArchive[fy]; });
+      }
+      save(); render();
+      alert('✅ सुरक्षित Merge पूर्ण!\nनवीन कर्मचारी: ' + res.addedEmps + ' | जोडलेले रिकामे महिने: ' + res.addedRows + ' | सुरक्षित ठेवलेले जुने महिने: ' + res.keptRows);
+      return;
+    }
+    S=d;load2();
+  }catch(e){alert('कोड चुकीचा आहे.')}
+}
 function load2(){S.emps.forEach(e=>{while(e.rows.length<16)e.rows.push({})});S.cur=0;if(!S.dar||S.dar.length<16)S.dar=Array(16).fill(S.da||58);if(!S.hrr||S.hrr.length<16)S.hrr=Array(16).fill(S.hra||10);S.deptNames=S.deptNames||{};Object.assign(DEPTS,S.deptNames);if(!S.ch)S.ch=Array.from({length:4},()=>Array.from({length:3},()=>({})));if(!S.pg)S.pg={size:'A4',or:'landscape',m:8,sc:100};save();render()}
 function fixN(){if(S.fwd==null)S.fwd=true;if(S.kn==null)S.kn=1;if(S.kna==null)S.kna=true;if(S.n14==null)S.n14=14;if(S.n10==null)S.n10=10;if(S.npa==null)S.npa=true}
 function npsFill(e,i){const r=e.rows[i],b=(+r.pay||0)+(+r.da||0)+(+r.daa||0),a=Math.round(b*S.n14/100),c=Math.round(b*S.n10/100);
@@ -532,7 +550,57 @@ function xiParse(buf){const wb=XLSX.read(buf,{type:'array'});
 function xiPick(inp){const f=inp.files[0],m=document.getElementById('xim'),a=document.getElementById('xia');if(!f)return;a.style.display='none';
  if(typeof XLSX==='undefined'){m.textContent='Excel लायब्ररी लोड झाली नाही. इंटरनेट तपासा.';return}
  const rd=new FileReader();rd.onload=()=>{try{XI=xiParse(rd.result);m.textContent='वाचले: '+XI.emps.length+' कर्मचारी, '+XI.n+' महिन्यांच्या ओळी. खात्री असेल तर खालील बटण दाबा.';a.style.display=''}catch(e){XI=null;m.textContent='ही फाईल वाचता आली नाही. फक्त या पानावरून एक्सपोर्ट केलेली, न बदललेली Excel फाईल निवडा.'}};rd.readAsArrayBuffer(f)}
-function xiApply(){if(!XI)return;const target=XI.set.dept||S.dept||'sec';S.dept=target;Object.assign(S,XI.set);S.emps=XI.emps;S.ch=XI.ch;S.cur=0;XI=null;save();render();const m=document.getElementById('xim');if(m)m.textContent='डेटा परत आणला.'}
+function tdsRowHasData(r) {
+  return r && typeof r === 'object' && Object.values(r).some(v => v !== '' && v != null && v !== 0 && v !== false);
+}
+function tdsSafeMergeEmps(targetEmps, srcEmps) {
+  const np = v => String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').trim();
+  const nn = v => String(v||'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+  let addedEmps = 0, addedRows = 0, keptRows = 0;
+  (Array.isArray(srcEmps) ? srcEmps : []).forEach(se => {
+    if (!se || !String(se.n||'').trim()) return;
+    const sp = np(se.pan), sn = nn(se.n);
+    let te = targetEmps.find(e => sp.length >= 5 && np(e.pan) === sp)
+          || targetEmps.find(e => sn && nn(e.n) === sn);
+    if (!te) {
+      const cp = JSON.parse(JSON.stringify(se));
+      while ((cp.rows = cp.rows || []).length < 16) cp.rows.push({});
+      targetEmps.push(cp);
+      addedEmps++;
+      addedRows += cp.rows.filter(tdsRowHasData).length;
+      return;
+    }
+    if (!te.pan && se.pan) te.pan = se.pan;
+    if (!te.aad && se.aad) te.aad = se.aad;
+    if (!te.mob && se.mob) te.mob = se.mob;
+    if (!te.d && se.d) te.d = se.d;
+    te.rows = te.rows || Array.from({length:16},()=>({}));
+    while (te.rows.length < 16) te.rows.push({});
+    (se.rows || []).forEach((sr, i) => {
+      if (i >= 16 || !tdsRowHasData(sr)) return;
+      if (tdsRowHasData(te.rows[i])) { keptRows++; }
+      else { te.rows[i] = JSON.parse(JSON.stringify(sr)); addedRows++; }
+    });
+  });
+  return { addedEmps, addedRows, keptRows };
+}
+function xiApply(){
+  if(!XI)return;
+  const hasExisting = (S.emps||[]).some(e => e && (e.rows||[]).some(tdsRowHasData));
+  if (hasExisting) {
+    if (!confirm('🛡️ सुरक्षित रिस्टोअर (Overwrite होणार नाही!):\n\nतुमचा सध्याचा भरलेला पगार/TDS डेटा 100% सुरक्षित राहील.\nफक्त नवीन कर्मचारी आणि सध्या रिकामे असलेले महिनेच Excel मधून जोडले जातील.\n\nपुढे जायचे का?')) return;
+    const res = tdsSafeMergeEmps(S.emps, XI.emps);
+    // Keep existing non-empty school settings
+    Object.entries(XI.set || {}).forEach(([k,v]) => { if ((S[k]==null||S[k]==='') && v!=='' && v!=null) S[k]=v; });
+    XI = null; save(); render();
+    const m = document.getElementById('xim');
+    const msg = '✅ सुरक्षित Merge पूर्ण! नवीन कर्मचारी: ' + res.addedEmps + ' | जोडलेले रिकामे महिने: ' + res.addedRows + ' | सुरक्षित ठेवलेले जुने महिने: ' + res.keptRows;
+    if (m) m.textContent = msg; alert(msg);
+    return;
+  }
+  const target=XI.set.dept||S.dept||'sec';S.dept=target;Object.assign(S,XI.set);S.emps=XI.emps;S.ch=XI.ch;S.cur=0;XI=null;save();render();
+  const m=document.getElementById('xim');if(m)m.textContent='डेटा परत आणला.';
+}
 function syncRow(j){const r=cur().rows[j];document.querySelectorAll('[data-i="'+j+'"]').forEach(el=>{const v=r[el.dataset.f];el.value=v==null?'':v})}
 function fwdPay(e,i){
  const v=e.rows[i].pay;if(v==null||v==='')return;
