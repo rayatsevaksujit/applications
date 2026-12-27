@@ -173,6 +173,9 @@ input[type=number],input[type=date]{font-family:Arial,Helvetica,Roboto,sans-seri
 .kf-err{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;padding:8px 10px;border-radius:8px;margin:6px 0}
 .kf-pill{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
 .kf-pill.ok{background:#dcfce7;color:#166534}.kf-pill.bad{background:#fee2e2;color:#991b1b}.kf-pill.info{background:#dbeafe;color:#1e40af}
+.kf-mpills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.kf-mpill{padding:5px 10px;border:1px solid #93c5fd;border-radius:999px;background:#fff;color:#1e3a8a;font-size:12.5px;font-weight:700;cursor:pointer}
+.kf-mpill.act{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
 @media print{body.prn-knit>main,body.prn-knit>.no{display:none!important}body.prn-knit>#prn{display:block!important}.kf-ptbl{width:100%;border-collapse:collapse;font-size:10.5px}.kf-ptbl th,.kf-ptbl td{border:1px solid #333;padding:3px 4px;text-align:right}.kf-ptbl th.l,.kf-ptbl td.l{text-align:left}.kf-ptbl thead th{background:#e2e8f0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   .bb-wrap{border:0;margin:0;padding:0}
   .bb-wrap table{font-size:10.5px}
@@ -201,6 +204,7 @@ input[type=number],input[type=date]{font-family:Arial,Helvetica,Roboto,sans-seri
     <span id="cbSchool">☁ शाळा लॉगिन तपासत आहे...</span>
   </div>
   <div class="cb-group">
+    <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#fff">FY: <select id="cbFySel" onchange="switchFinancialYear(this.value)" style="padding:3px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:#fff;color:#0f172a;font-weight:700;font-size:12px"></select></label>
     <span id="cbStatus" class="cb-status"></span>
     <button type="button" id="cbSaveBtn" class="cb-btn cb-save" style="display:none" onclick="tdsCloudSave(true)">☁ Cloud Save</button>
     <button type="button" id="cbPullBtn" class="cb-btn" style="display:none" onclick="tdsCloudLoad(true)">🔄 Cloud Sync</button>
@@ -1068,7 +1072,9 @@ async function kfLoadCloud() {
       KF.salUpdated = d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toLocaleString('en-IN') : '';
       KF.loaded = true;
       const _fys = kfGetAvailableFys();
-      if (_fys.length && (KF.fyFilter === 'all' || !_fys.includes(KF.fyFilter))) KF.fyFilter = _fys[_fys.length - 1];
+      const _actFy = (typeof getActiveFy === 'function') ? getActiveFy() : '';
+      if (_actFy && _fys.includes(_actFy)) KF.fyFilter = _actFy;
+      else if (_fys.length && (KF.fyFilter === 'all' || !_fys.includes(KF.fyFilter))) KF.fyFilter = _fys[_fys.length - 1];
       KF.preview = kfBuildPreview();
       KF.msg = '✓ कपात यादी लोड झाली! सापडलेले महिने: ' + (kfGetAvailableMonths().map(kfYmLabel).join(', ') || 'कोणताही नाही') + (KF.fyFilter!=='all'?' (FY '+KF.fyFilter+')':'');
     }
@@ -1270,7 +1276,8 @@ function rKFetch() {
       ${pv.rows.map((r,i)=>`<tr style="${r.diff!==0?'background:#fef2f2':''}"><td>${i+1}</td><td>${kfYmLabel(r.ym)}</td><td class="l">${esc(r.name)}${r.missingPan?' <span class="kf-pill bad">PAN नाही</span>':''}${r.missingMob?' <span class="kf-pill bad">Mob नाही</span>':''}</td><td><span class="kf-pill info">${esc(r.by)}</span></td><td>${fmt(r.kn)}</td><td>${fmt(r.it)}</td><td>${fmt(r.tdsOth)}</td><td>${fmt(r.salNonIt)}</td><td>${r.diff===0?'<span class="kf-pill ok">✓ जुळले</span>':'<span class="kf-pill bad">₹'+fmt(r.diff)+'</span>'}</td></tr>`).join('')}
       <tr class="tt"><td colspan="4" class="l">एकूण (${pv.rows.length} नोंदी)</td><td>${fmt(pv.sumKn)}</td><td>${fmt(pv.sumIt)}</td><td>${fmt(pv.sumTdsOth)}</td><td>${fmt(pv.sumSalNonIt)}</td><td style="color:${sumDiff===0?'#15803d':'#dc2626'}">${sumDiff===0?'✓ ₹0':'₹'+fmt(sumDiff)}</td></tr>
     </table></div>` : '<div class="kf-warn">निवडलेल्या महिन्यात जुळणाऱ्या नोंदी सापडल्या नाहीत.</div>';
-    body = sumCard + warnRows + `<div class="bar"><button class="pri" onclick="kfApplyFetch()" ${pv.rows.length?'':'disabled'}>✅ निवडलेल्या महिन्यांचा डेटा TDS मध्ये लागू करा</button><button onclick="go('knitp')">🖨️ वार्षिक K.N + IT प्रिंट पहा →</button></div>` + tbl;
+    const mpills = avail.length ? `<div class="kf-box" style="padding:8px 10px"><div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:4px">📅 महिनानुसार निवडा (एका क्लिकवर Fetch):</div><div class="kf-mpills"><button type="button" class="kf-mpill ${KF.monthMode==='all'?'act':''}" onclick="KF.monthMode='all';KF.preview=kfBuildPreview();render()">सर्व महिने (${avail.length})</button>${avail.map(y=>`<button type="button" class="kf-mpill ${KF.monthMode===y?'act':''}" onclick="KF.monthMode='${y}';KF.preview=kfBuildPreview();render()">${kfYmLabel(y)}</button>`).join('')}</div></div>` : '';
+    body = mpills + sumCard + warnRows + `<div class="bar"><button class="pri" onclick="kfApplyFetch()" ${pv.rows.length?'':'disabled'}>✅ ${KF.monthMode==='all'?('सर्व '+pv.targetYms.length+' महिन्यांचा'):('फक्त '+kfYmLabel(KF.monthMode)+' चा')} डेटा TDS मध्ये लागू करा</button><button onclick="go('knitp')">🖨️ वार्षिक K.N + IT प्रिंट पहा →</button></div>` + tbl;
   }
   $('#app').innerHTML = `<h3>🔄 कपात यादीतून K.Nidhi व Income Tax Fetch + शालार्थ NGR ताळमेळ</h3>
   <p class="mut">तुमच्याच शाळेच्या <b>पगार कपात प्रणाली (Firebase)</b> मधून महिन्यानुसार <b>K.Nidhi</b> आणि <b>Income Tax</b> आपोआप आणा, <b>PAN / आधार / मोबाईल</b> दोन्हीकडे पूर्ण करा आणि <b>शालार्थ NGR (Other) vs कपात यादी एकूण रक्कम</b> तंतोतंत जुळवा.</p>
@@ -1727,5 +1734,141 @@ async function tdsCloudLoad(manual) {
   }
 }
 
-load();gate();tdsInitCloudBar();
+/* ---- Multi-Year Financial Year (FY) Archive Switcher + Reliable Auto-Save ---- */
+function getActiveFy() {
+  if (S && typeof S.activeFy === 'string' && /^\d{4}-\d{2}$/.test(S.activeFy)) return S.activeFy;
+  const sy = (S && Number.isFinite(+S.yr)) ? (+S.yr + 1) : 2026;
+  return sy + '-' + String(sy + 1).slice(-2);
+}
+function fyToStartYr(fy) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(fy||''));
+  // TDS quirk: S.yr = 2025 displays header 01/04/2026 to 31/03/2027 (FY 2026-27)
+  return m ? (+m[1] - 1) : 2025;
+}
+function snapshotCurrentFy() {
+  if (!S) return;
+  S.departments = S.departments || {};
+  S.departments[S.dept || 'sec'] = { emps: S.emps || [], ch: S.ch || Array.from({length:4},()=>Array.from({length:3},()=>({}))) };
+  S.activeFy = getActiveFy();
+  S.fyArchive = (S.fyArchive && typeof S.fyArchive === 'object') ? S.fyArchive : {};
+  S.fyArchive[S.activeFy] = JSON.parse(JSON.stringify({
+    yr: S.yr,
+    dept: S.dept || 'sec',
+    departments: S.departments,
+    yearly: S.yearly || null,
+    da: S.da, hra: S.hra, n14: S.n14, n10: S.n10, npa: S.npa, kn: S.kn
+  }));
+}
+function renderFySelector() {
+  const sel = document.getElementById('cbFySel');
+  if (!sel || !S) return;
+  const act = getActiveFy();
+  const base = ['2025-26','2026-27','2027-28','2028-29','2029-30'];
+  const all = new Set(base);
+  all.add(act);
+  if (S.fyArchive && typeof S.fyArchive === 'object') Object.keys(S.fyArchive).forEach(k => { if (/^\d{4}-\d{2}$/.test(k)) all.add(k); });
+  const sorted = Array.from(all).sort();
+  sel.innerHTML = sorted.map(f => {
+    const has = S.fyArchive && S.fyArchive[f];
+    return `<option value="${f}" ${f===act?'selected':''}>FY ${f}${f===act||has?' ✓':''}</option>`;
+  }).join('') + '<option value="__NEW__">+ नवीन आर्थिक वर्ष...</option>';
+}
+function switchFinancialYear(nextFy) {
+  if (!S) return;
+  const curFy = getActiveFy();
+  if (nextFy === '__NEW__') {
+    const inp = prompt('नवीन आर्थिक वर्ष टाका (उदा. 2030-31):', '');
+    if (!inp) { renderFySelector(); return; }
+    const clean = inp.trim();
+    if (!/^\d{4}-\d{2}$/.test(clean)) { alert('⚠️ कृपया YYYY-YY या स्वरूपात टाका (उदा. 2030-31).'); renderFySelector(); return; }
+    nextFy = clean;
+  }
+  if (nextFy === curFy) { renderFySelector(); return; }
+  snapshotCurrentFy();
+  const existing = S.fyArchive[nextFy];
+  if (existing && existing.departments) {
+    S.yr = existing.yr != null ? existing.yr : fyToStartYr(nextFy);
+    S.dept = existing.dept || 'sec';
+    S.departments = JSON.parse(JSON.stringify(existing.departments));
+    const dObj = S.departments[S.dept] || { emps: [newEmp()], ch: Array.from({length:4},()=>Array.from({length:3},()=>({}))) };
+    S.emps = dObj.emps || [newEmp()];
+    S.ch = dObj.ch || Array.from({length:4},()=>Array.from({length:3},()=>({})));
+    S.yearly = existing.yearly ? JSON.parse(JSON.stringify(existing.yearly)) : {months:Array.from({length:12},()=>({sec:{},hsec:{}})),quarters:Array.from({length:4},()=>({}))};
+    if (existing.da != null) S.da = existing.da;
+    if (existing.hra != null) S.hra = existing.hra;
+    if (existing.n14 != null) S.n14 = existing.n14;
+    if (existing.n10 != null) S.n10 = existing.n10;
+    if (existing.npa != null) S.npa = existing.npa;
+    if (existing.kn != null) S.kn = existing.kn;
+  } else {
+    const copyEmps = confirm('नवीन आर्थिक वर्ष FY ' + nextFy + ' सुरू होत आहे!\n\nसध्याचे सर्व कर्मचारी (नाव, पदनाम, PAN, आधार, मोबाईल, बँक तपशील) रिकाम्या पगारासह कॉपी करायचे का?\n(जुन्या FY ' + curFy + ' चा डेटा पूर्ण सुरक्षित राहील!)');
+    const newDepts = {};
+    if (copyEmps) {
+      Object.entries(S.departments || {}).forEach(([dk, dv]) => {
+        const list = (dv && Array.isArray(dv.emps) ? dv.emps : []).map(e => ({
+          ...e,
+          rows: Array.from({length:16},()=>({})),
+          bb: {}
+        }));
+        newDepts[dk] = { emps: list.length ? list : [newEmp()], ch: Array.from({length:4},()=>Array.from({length:3},()=>({}))) };
+      });
+    } else {
+      newDepts[S.dept || 'sec'] = { emps: [newEmp()], ch: Array.from({length:4},()=>Array.from({length:3},()=>({}))) };
+    }
+    S.yr = fyToStartYr(nextFy);
+    S.departments = newDepts;
+    const dObj = S.departments[S.dept || 'sec'] || Object.values(S.departments)[0];
+    S.emps = dObj.emps;
+    S.ch = dObj.ch;
+    S.yearly = {months:Array.from({length:12},()=>({sec:{},hsec:{}})),quarters:Array.from({length:4},()=>({}))};
+  }
+  S.activeFy = nextFy;
+  S.cur = 0;
+  if (typeof KF !== 'undefined') {
+    KF.fyFilter = nextFy;
+    KF.monthMode = 'all';
+    if (KF.loaded && typeof kfBuildPreview === 'function') KF.preview = kfBuildPreview();
+  }
+  snapshotCurrentFy();
+  save();
+  if (typeof tdsCloudSave === 'function' && typeof TDS_CLOUD !== 'undefined' && TDS_CLOUD.user && TDS_CLOUD.db) {
+    tdsCloudSave(false);
+  }
+  renderFySelector();
+  render();
+  if (typeof showToast === 'function') showToast('✓ FY ' + nextFy + ' सुरू झाले (डेटा आपोआप सेव्ह होईल!)');
+}
+
+// Keep S.fyArchive always synced on every save() and tdsCloudSave()
+const _origTdsSave = save;
+save = function() {
+  if (typeof snapshotCurrentFy === 'function') snapshotCurrentFy();
+  _origTdsSave();
+};
+const _origTdsCloudSave = tdsCloudSave;
+tdsCloudSave = async function(manual) {
+  if (typeof snapshotCurrentFy === 'function') snapshotCurrentFy();
+  return _origTdsCloudSave(manual);
+};
+const _origTdsRender = render;
+render = function() {
+  _origTdsRender();
+  if (typeof renderFySelector === 'function') renderFySelector();
+};
+
+// Safety flush pending cloud save if user closes/switches tab right after editing
+window.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && typeof TDS_CLOUD !== 'undefined' && TDS_CLOUD.timer && TDS_CLOUD.user && TDS_CLOUD.db) {
+    clearTimeout(TDS_CLOUD.timer); TDS_CLOUD.timer = null;
+    tdsCloudSave(false);
+  }
+});
+window.addEventListener('beforeunload', () => {
+  if (typeof TDS_CLOUD !== 'undefined' && TDS_CLOUD.timer && TDS_CLOUD.user && TDS_CLOUD.db) {
+    clearTimeout(TDS_CLOUD.timer); TDS_CLOUD.timer = null;
+    tdsCloudSave(false);
+  }
+});
+
+load();gate();tdsInitCloudBar();renderFySelector();
 </script></body></html>
