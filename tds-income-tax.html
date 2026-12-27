@@ -392,8 +392,8 @@ function stmt(e){const c=calc(e),cell=v=>`<td>${v?fmt(v):''}</td>`,tot=o=>COLS.m
 function rSt(){$('#app').innerHTML=`<div class="bar no">${sel()}<button class="pri" onclick="window.print()">हे स्टेटमेंट प्रिंट</button><button onclick="printAll()">सर्व कर्मचाऱ्यांचे प्रिंट (प्रत्येकाचे वेगळे पान)</button><button onclick="expXlsx()">Excel (.xlsx) मध्ये एक्सपोर्ट</button><span class="mut">सूचना: एक्सपोर्ट केलेल्या Excel मध्ये बदल करू नका, नाहीतर परत import करताना माहिती नीट येणार नाही.</span></div>${stmt(cur())}`}
 function printAll(){$('#prn').innerHTML=S.emps.map(stmt).join('');document.body.classList.add('pa');window.print();document.body.classList.remove('pa')}
 function rSum(){let h=`<div class="bar no"><button class="pri" onclick="window.print()">प्रिंट</button><button onclick="expXlsx()">Excel (.xlsx) मध्ये एक्सपोर्ट</button><span class="mut">सूचना: एक्सपोर्ट केलेल्या Excel मध्ये बदल करू नका, नाहीतर परत import करताना माहिती नीट येणार नाही. | </span><span class="mut">प्रत्येक तिमाहीतील एकूण पगार व कापलेला आयकर</span></div><div class="sc"><table><tr><th>अ.क्र.</th><th class="l">नाव</th><th>PAN</th>${[1,2,3,4].map(q=>`<th>Q${q} पगार</th><th>Q${q} Inc.Tax</th>`).join('')}<th>एकूण पगार</th><th>एकूण Inc.Tax</th></tr>`;
- const T=Array(10).fill(0);S.emps.forEach((e,i)=>{const c=calc(e),v=[];c.q.forEach(o=>v.push(o.g,o.it));v.push(c.t.g,c.t.it);v.forEach((x,k)=>T[k]+=x);
-  h+=`<tr><td>${i+1}</td><td class="l">${esc(e.n)}</td><td class="en">${esc(e.pan)}</td>${v.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr>`});
+ const T=Array(10).fill(0);let _ssr=0;S.emps.forEach((e)=>{const c=calc(e);if(!c.t.g&&!c.t.d)return;_ssr++;const v=[];c.q.forEach(o=>v.push(o.g,o.it));v.push(c.t.g,c.t.it);v.forEach((x,k)=>T[k]+=x);
+  h+=`<tr><td>${_ssr}</td><td class="l">${esc(e.n)}</td><td class="en">${esc(e.pan)}</td>${v.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr>`});
  $('#app').innerHTML=h+`<tr class="tt"><td></td><td class="l">एकूण</td><td></td>${T.map(x=>`<td>${fmt(x)}</td>`).join('')}</tr></table></div>`}
 function escVal(v){return esc(v==null?'':v)}
 function ensureYearly(){if(!S.yearly)S.yearly={months:Array.from({length:12},()=>({})),quarters:Array.from({length:4},()=>({}))};while(S.yearly.months.length<12)S.yearly.months.push({});while(S.yearly.quarters.length<4)S.yearly.quarters.push({});S.yearly.months.forEach(m=>{if(!m||typeof m!=='object')return});S.yearly.quarters.forEach(q=>{if(!q||typeof q!=='object')return; if(q.due||q.fileDate||q.amount||q.late||q.days){const k=S.dept||'sec';if(!q[k])q[k]={due:q.due||'',fileDate:q.fileDate||'',amount:q.amount||'',late:q.late||'',days:q.days||''};['due','fileDate','amount','late','days'].forEach(x=>delete q[x]);}})}
@@ -446,12 +446,14 @@ function rAnnual(){
  let totalPay=0,totalTax=0;
  const qTax=[0,0,0,0];
  let h=`<div class="bar no"><button class="pri" onclick="window.print()">अहवाल प्रिंट</button><button onclick="expXlsx()">Excel (.xlsx) मध्ये एक्सपोर्ट</button></div><h3>कर्मचारीनिहाय व वार्षिक आयकर अहवाल</h3><p class="mut">एका TDS अहवालात विभागांची संख्या: <b>${Object.keys(DEPTS).length}</b> — ${Object.values(DEPTS).map(esc).join(' • ')}. सध्या निवडलेला विभाग: <b>${esc(DEPTS[S.dept]||S.dept)}</b>.</p><div class="sc"><table><tr><th>अ.क्र.</th><th>कर्मचारी</th><th>PAN</th><th>वार्षिक एकूण पगार</th><th>वार्षिक आयकर कपात</th><th>Q1 आयकर</th><th>Q2 आयकर</th><th>Q3 आयकर</th><th>Q4 आयकर</th></tr>`;
- S.emps.forEach((e,i)=>{
+ let _asr=0;S.emps.forEach((e)=>{
   const c=calc(e);
+  if(!c.t.g&&!c.t.d)return;
+  _asr++;
   totalPay+=c.t.g;
   totalTax+=c.t.it;
   c.q.forEach((q,k)=>qTax[k]+=q.it);
-  h+=`<tr><td>${i+1}</td><td>${esc(e.n)}</td><td>${esc(e.pan)}</td><td>${fmt(c.t.g)}</td><td>${fmt(c.t.it)}</td>${c.q.map(q=>`<td>${fmt(q.it)}</td>`).join('')}</tr>`;
+  h+=`<tr><td>${_asr}</td><td>${esc(e.n)}</td><td>${esc(e.pan)}</td><td>${fmt(c.t.g)}</td><td>${fmt(c.t.it)}</td>${c.q.map(q=>`<td>${fmt(q.it)}</td>`).join('')}</tr>`;
  });
  h+=`<tr class="tt" style="font-weight:bold"><td colspan="3">एकूण</td><td>${fmt(totalPay)}</td><td>${fmt(totalTax)}</td>${qTax.map(t=>`<td>${fmt(t)}</td>`).join('')}</tr></table></div><p class="mut">हा अहवाल सध्याच्या पगार एन्ट्रीतील Total आणि Inc. Tax आकड्यांवर आधारित आहे. PDF मधील प्रपत्र–१ व प्रपत्र–२ साठी स्वतंत्र नोंदी “वार्षिक आयकर नोंद” आणि “तिमाही Q1-Q4” मध्ये भराव्यात.</p>`;
  $('#app').innerHTML=h;
@@ -599,12 +601,12 @@ const chTot=q=>[0,1,2].reduce((t,k)=>t+(+chA(q,k)||0),0);
 function chAmt(q,k,v){S.ch[q][k].amt=v===''?undefined:+v;save();$('#cat'+q).textContent=fmt(chTot(q))}
 function fillCh(q){for(let k=0;k<3;k++)S.ch[q][k].amt=chIt(q,k);save();render()}
 function qHtml(q){const cs=S.emps.map(e=>calc(e).q[q]),T=QC.map(f=>cs.reduce((a,o)=>a+o[f],0)),ch=S.ch[q];
- const rows=S.emps.map((e,i)=>`<tr><td>${i+1}</td><td class="l">${esc(e.n)}</td><td class="en">${esc(e.pan)}</td><td class="l">${esc(e.d)}</td>${QC.map(f=>`<td>${cs[i][f]?fmt(cs[i][f]):''}</td>`).join('')}</tr>`).join('');
+ let _qsr=0;const rows=S.emps.map((e,i)=>{if(!cs[i].g&&!cs[i].d&&!QC.some(f=>cs[i][f]>0))return '';_qsr++;return `<tr><td>${_qsr}</td><td class="l">${esc(e.n)}</td><td class="en">${esc(e.pan)}</td><td class="l">${esc(e.d)}</td>${QC.map(f=>`<td>${cs[i][f]?fmt(cs[i][f]):''}</td>`).join('')}</tr>`}).join('');
  return `<div class="st"><div class="hd"><b>QUARTER ${q+1}</b> | TAN No: <b>${esc(S.tan)}</b> | FY YEAR <b>${fy()}</b><br>Name of the school: <b>${esc(S.school)}</b><br>${esc(DEPTS[S.dept]||S.dept)} - INCOME TAX QUARTER RETURN INFORMATION</div><div class="sc"><table><tr><th>Sr</th><th class="l">Name of Employees</th><th>PAN No</th><th class="l">DESIGNATION</th>${QH.map(h=>`<th>${h}</th>`).join('')}</tr>${rows}<tr class="tt"><td></td><td class="l">Total Rs</td><td></td><td></td>${T.map(v=>`<td>${fmt(v)}</td>`).join('')}</tr></table></div><h4 style="margin:14px 0 4px">Challan तपशील</h4><div class="sc"><table><tr><th>SR.NO</th><th class="l">MONTH</th><th>DATE OF SALARY PAID</th><th>DATE OF CHALLAN</th><th>AMOUNT</th></tr>${[0,1,2].map(k=>`<tr><td>${k+1}</td><td class="m">${QL[q][k]}</td><td><input type="date" style="width:140px" value="${esc(ch[k].ds)}" oninput="S.ch[${q}][${k}].ds=this.value;save()"></td><td><input type="date" style="width:140px" value="${esc(ch[k].dc)}" oninput="S.ch[${q}][${k}].dc=this.value;save()"></td><td><input type="number" value="${chA(q,k)}" oninput="chAmt(${q},${k},this.value)"></td></tr>`).join('')}<tr class="tt"><td></td><td></td><td></td><td class="l">TOTAL</td><td id="cat${q}">${fmt(chTot(q))}</td></tr></table></div></div>`}
 function rQ(){$('#app').innerHTML=`<div class="bar no">${[0,1,2,3].map(q=>`<button class="${q==qs?'on':''}" onclick="qs=${q};render()">Q${q+1}</button>`).join('')}<button class="pri" onclick="window.print()">प्रिंट</button><button onclick="fillCh(qs)">Challan रक्कम = कापलेला आयकर (आपोआप)</button><button onclick="expXlsx()">Excel (.xlsx) मध्ये एक्सपोर्ट</button><span class="mut">सूचना: एक्सपोर्ट केलेल्या Excel मध्ये बदल करू नका, नाहीतर परत import करताना माहिती नीट येणार नाही.</span></div>${qHtml(qs)}`}
 function qa(q){const cs=S.emps.map(e=>calc(e).q[q]),r=v=>v?Math.round(v):'';
  const a=[['','TAN No -',S.tan,'','','','QUARTER '+(q+1)],['','Name of the school :-',S.school],['',(DEPTS[S.dept]||S.dept).toUpperCase(),'INCOME TAX QUARTER RETURN INFORMATION','','','','FY YEAR '+fy()],['Sr No','Name of Employees','PAN No of employee','DESIGNATION',...QH]];
- S.emps.forEach((e,i)=>a.push([i+1,e.n,e.pan,e.d,...QC.map(f=>r(cs[i][f]))]));
+ let _qasr=0;S.emps.forEach((e,i)=>{if(!cs[i].g&&!cs[i].d&&!QC.some(f=>cs[i][f]>0))return;_qasr++;a.push([_qasr,e.n,e.pan,e.d,...QC.map(f=>r(cs[i][f]))])});
  a.push(['','Total Rs','','',...QC.map(f=>Math.round(cs.reduce((x,o)=>x+o[f],0)))],[],[]);
  a.push(['SR.NO','MONTH','DATE OF SALARY PAID','DATE OF CHALLAN','AMOUNT']);
  S.ch[q].forEach((c,k)=>a.push([k+1,QL[q][k],c.ds||'',c.dc||'',chA(q,k)]));
@@ -1425,7 +1427,7 @@ function buildKnItPrintHtml(mode) {
   const cols = KF_CAL.map(c => c[0]);
   const makeTbl = (field, title) => {
     const mTots = cols.map(() => 0); let gTot = 0;
-    const rows = S.emps.filter(e => nm(e.n)).map((e, i) => {
+    const rows = S.emps.filter(e => { if (!nm(e.n)) return false; const _c = calc(e); return _c.t.g > 0 || _c.t.d > 0; }).map((e, i) => {
       let rt = 0;
       const tds = cols.map((mi, ci) => {
         const v = kfSalNum(((e.rows&&e.rows[mi])||{})[field]);
