@@ -977,6 +977,7 @@ let KF = {
   loaded: false, loading: false, err: '', msg: '',
   salState: null, salUpdated: '',
   monthMode: 'all', // 'all' or ymKey 'YYYY-MM'
+  fyFilter: 'all',
   deptFilter: 'all',
   fillKnIt: true,
   syncContacts: true,
@@ -1000,11 +1001,22 @@ const kfSalNonIt = (e, rec) => kfSalRayat(e)+kfSalNum(e.krutadnyata)+((rec&&rec.
 const kfYmToMi = ym => {
   const m = /^(\d{4})-(\d{2})$/.exec(String(ym||''));
   if (!m) return -1;
-  const y = +m[1], mo = +m[2];
+  const mo = +m[2];
   const hit = KF_CAL.find(c => c[1] === mo);
-  if (!hit) return -1;
-  const expY = (mo === 1 || mo === 2) ? S.yr + 1 : S.yr;
-  return y === expY ? hit[0] : -1;
+  return hit ? hit[0] : -1;
+};
+const kfYmLabel = ym => {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym||''));
+  if (!m) return String(ym||'');
+  const hit = KF_CAL.find(c => c[1] === +m[2]);
+  return (hit ? hit[2] : m[2]) + ' ' + m[1];
+};
+const kfYmFy = ym => {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ym||''));
+  if (!m) return '';
+  const y = +m[1], mo = +m[2];
+  const sy = (mo === 1 || mo === 2) ? y - 1 : y;
+  return sy + '-' + String(sy + 1).slice(-2);
 };
 
 function kfMatchEmp(salEmp) {
@@ -1055,8 +1067,10 @@ async function kfLoadCloud() {
       KF.salState = parsed;
       KF.salUpdated = d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toLocaleString('en-IN') : '';
       KF.loaded = true;
+      const _fys = kfGetAvailableFys();
+      if (_fys.length && (KF.fyFilter === 'all' || !_fys.includes(KF.fyFilter))) KF.fyFilter = _fys[_fys.length - 1];
       KF.preview = kfBuildPreview();
-      KF.msg = '✓ कपात यादी यशस्वीरित्या लोड झाली!';
+      KF.msg = '✓ कपात यादी लोड झाली! सापडलेले महिने: ' + (kfGetAvailableMonths().map(kfYmLabel).join(', ') || 'कोणताही नाही') + (KF.fyFilter!=='all'?' (FY '+KF.fyFilter+')':'');
     }
   } catch (e) {
     KF.err = 'कपात यादी लोड करताना त्रुटी: ' + ((e && e.message) || e);
@@ -1065,16 +1079,28 @@ async function kfLoadCloud() {
   }
 }
 
+function kfGetAvailableFys() {
+  if (!KF.salState || !KF.salState.records) return [];
+  const fys = new Set();
+  Object.keys(KF.salState.records).forEach(k => {
+    const p = k.split('|');
+    if (p.length >= 3 && (KF.deptFilter === 'all' || p[1] === KF.deptFilter)) {
+      const fy = kfYmFy(p[2]);
+      if (fy) fys.add(fy);
+    }
+  });
+  return Array.from(fys).sort();
+}
 function kfGetAvailableMonths() {
   if (!KF.salState || !KF.salState.records) return [];
   const yms = new Set();
   Object.keys(KF.salState.records).forEach(k => {
     const p = k.split('|');
     if (p.length >= 3 && (KF.deptFilter === 'all' || p[1] === KF.deptFilter)) {
-      if (kfYmToMi(p[2]) >= 0) yms.add(p[2]);
+      if (kfYmToMi(p[2]) >= 0 && (KF.fyFilter === 'all' || kfYmFy(p[2]) === KF.fyFilter)) yms.add(p[2]);
     }
   });
-  return Array.from(yms).sort((a,b) => kfYmToMi(a) - kfYmToMi(b));
+  return Array.from(yms).sort();
 }
 
 function kfBuildPreview() {
@@ -1238,10 +1264,10 @@ function rKFetch() {
       <div>कपात यादी एकूण (IT वगळून): <b>₹${fmt(pv.sumSalNonIt)}</b></div>
       <div>ताळमेळ फरक: <b style="color:${sumDiff===0?'#15803d':'#dc2626'}">${sumDiff===0?'✅ ₹0 (जुळले!)':'⚠️ ₹'+fmt(sumDiff)}</b></div>
     </div>`;
-    const warnRows = pv.issues.length ? `<div class="kf-warn"><b>⚠️ आढळलेल्या त्रुटी / सूचना (${pv.issues.length}):</b><div class="sc" style="margin-top:6px;max-height:220px;overflow:auto"><table><tr><th>महिना</th><th class="l">नाव</th><th class="l">तपशील</th></tr>${pv.issues.slice(0,120).map(it=>`<tr><td>${arLab(it.mi)}</td><td class="l">${esc(it.name)}</td><td class="l">${esc(it.text)}</td></tr>`).join('')}</table></div></div>` : '<div class="kf-ok">✅ कोणतीही त्रुटी नाही — सर्व नोंदी स्वच्छ आहेत!</div>';
+    const warnRows = pv.issues.length ? `<div class="kf-warn"><b>⚠️ आढळलेल्या त्रुटी / सूचना (${pv.issues.length}):</b><div class="sc" style="margin-top:6px;max-height:220px;overflow:auto"><table><tr><th>महिना</th><th class="l">नाव</th><th class="l">तपशील</th></tr>${pv.issues.slice(0,120).map(it=>`<tr><td>${kfYmLabel(it.ym)}</td><td class="l">${esc(it.name)}</td><td class="l">${esc(it.text)}</td></tr>`).join('')}</table></div></div>` : '<div class="kf-ok">✅ कोणतीही त्रुटी नाही — सर्व नोंदी स्वच्छ आहेत!</div>';
     const tbl = pv.rows.length ? `<div class="sc"><table>
       <tr><th>अ.क्र.</th><th>महिना</th><th class="l">कर्मचारी</th><th>जुळणी</th><th>K.Nidhi</th><th>Inc. Tax</th><th>TDS NGR (Other)</th><th>कपात एकूण (IT वगळून)</th><th>फरक</th></tr>
-      ${pv.rows.map((r,i)=>`<tr style="${r.diff!==0?'background:#fef2f2':''}"><td>${i+1}</td><td>${arLab(r.mi)}</td><td class="l">${esc(r.name)}${r.missingPan?' <span class="kf-pill bad">PAN नाही</span>':''}${r.missingMob?' <span class="kf-pill bad">Mob नाही</span>':''}</td><td><span class="kf-pill info">${esc(r.by)}</span></td><td>${fmt(r.kn)}</td><td>${fmt(r.it)}</td><td>${fmt(r.tdsOth)}</td><td>${fmt(r.salNonIt)}</td><td>${r.diff===0?'<span class="kf-pill ok">✓ जुळले</span>':'<span class="kf-pill bad">₹'+fmt(r.diff)+'</span>'}</td></tr>`).join('')}
+      ${pv.rows.map((r,i)=>`<tr style="${r.diff!==0?'background:#fef2f2':''}"><td>${i+1}</td><td>${kfYmLabel(r.ym)}</td><td class="l">${esc(r.name)}${r.missingPan?' <span class="kf-pill bad">PAN नाही</span>':''}${r.missingMob?' <span class="kf-pill bad">Mob नाही</span>':''}</td><td><span class="kf-pill info">${esc(r.by)}</span></td><td>${fmt(r.kn)}</td><td>${fmt(r.it)}</td><td>${fmt(r.tdsOth)}</td><td>${fmt(r.salNonIt)}</td><td>${r.diff===0?'<span class="kf-pill ok">✓ जुळले</span>':'<span class="kf-pill bad">₹'+fmt(r.diff)+'</span>'}</td></tr>`).join('')}
       <tr class="tt"><td colspan="4" class="l">एकूण (${pv.rows.length} नोंदी)</td><td>${fmt(pv.sumKn)}</td><td>${fmt(pv.sumIt)}</td><td>${fmt(pv.sumTdsOth)}</td><td>${fmt(pv.sumSalNonIt)}</td><td style="color:${sumDiff===0?'#15803d':'#dc2626'}">${sumDiff===0?'✓ ₹0':'₹'+fmt(sumDiff)}</td></tr>
     </table></div>` : '<div class="kf-warn">निवडलेल्या महिन्यात जुळणाऱ्या नोंदी सापडल्या नाहीत.</div>';
     body = sumCard + warnRows + `<div class="bar"><button class="pri" onclick="kfApplyFetch()" ${pv.rows.length?'':'disabled'}>✅ निवडलेल्या महिन्यांचा डेटा TDS मध्ये लागू करा</button><button onclick="go('knitp')">🖨️ वार्षिक K.N + IT प्रिंट पहा →</button></div>` + tbl;
@@ -1250,7 +1276,8 @@ function rKFetch() {
   <p class="mut">तुमच्याच शाळेच्या <b>पगार कपात प्रणाली (Firebase)</b> मधून महिन्यानुसार <b>K.Nidhi</b> आणि <b>Income Tax</b> आपोआप आणा, <b>PAN / आधार / मोबाईल</b> दोन्हीकडे पूर्ण करा आणि <b>शालार्थ NGR (Other) vs कपात यादी एकूण रक्कम</b> तंतोतंत जुळवा.</p>
   <div class="bar">
     <button class="pri" onclick="kfLoadCloud()" ${KF.loading?'disabled':''}>${KF.loading?'⏳ लोड होत आहे...':'☁️ कपात यादीतून डेटा लोड करा (Fetch)'}</button>
-    ${KF.loaded?`<label>महिना: <select onchange="KF.monthMode=this.value;KF.preview=kfBuildPreview();render()"><option value="all" ${KF.monthMode==='all'?'selected':''}>सर्व उपलब्ध महिने (${avail.length})</option>${avail.map(y=>`<option value="${y}" ${KF.monthMode===y?'selected':''}>${arLab(kfYmToMi(y))} (${y})</option>`).join('')}</select></label>`:''}
+    ${KF.loaded?`<label>महिना: <select onchange="KF.monthMode=this.value;KF.preview=kfBuildPreview();render()"><option value="all" ${KF.monthMode==='all'?'selected':''}>सर्व उपलब्ध महिने (${avail.length})</option>${avail.map(y=>`<option value="${y}" ${KF.monthMode===y?'selected':''}>${kfYmLabel(y)} (${y})</option>`).join('')}</select></label>`:''}
+    ${KF.loaded&&kfGetAvailableFys().length>1?`<label>आर्थिक वर्ष: <select onchange="KF.fyFilter=this.value;KF.monthMode='all';KF.preview=kfBuildPreview();render()"><option value="all" ${KF.fyFilter==='all'?'selected':''}>सर्व वर्षे</option>${kfGetAvailableFys().map(f=>`<option value="${f}" ${KF.fyFilter===f?'selected':''}>FY ${f}</option>`).join('')}</select></label>`:''}
     ${KF.loaded&&depts.size>1?`<label>विभाग: <select onchange="KF.deptFilter=this.value;KF.preview=kfBuildPreview();render()"><option value="all" ${KF.deptFilter==='all'?'selected':''}>सर्व विभाग</option>${Array.from(depts).map(d=>`<option value="${esc(d)}" ${KF.deptFilter===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>`:''}
     <button onclick="go('knitp')">🖨️ वार्षिक K.N + IT प्रिंट</button>
   </div>
