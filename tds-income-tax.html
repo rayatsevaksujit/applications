@@ -978,12 +978,14 @@ function rShImp(){
  ${body}${repHtml}`;
 }
 
-/* ---- Kapat Yadi (salaryDed_) Simple Fetch, Month Delete & Annual K.N/IT Print ---- */
+/* ---- Kapat Yadi (salaryDed_) Clean Wizard: Load -> Pick Dept & Month -> Preview K.Nidhi/IT -> Import ---- */
 let KF = {
   loaded: false, loading: false, err: '', msg: '',
   salState: null, salUpdated: '',
-  srcKey: '',      // selected record key from salaryDed_ (schoolId|deptId|YYYY-MM)
-  targetMi: 12,    // TDS month index (0..14)
+  selDept: '',
+  srcKey: '',
+  targetMi: 12,
+  previewed: false,
   showLink: false,
   lastReport: null
 };
@@ -1014,7 +1016,7 @@ const kfYmLabel = ym => {
   const hit = KF_CAL.find(c => c[1] === +m[2]);
   return (hit ? hit[2] : m[2]) + ' ' + m[1];
 };
-const kfDeptLabel = d => d === 'sec' ? 'माध्यमिक' : (d === 'jr' ? 'ज्यु. कॉलेज' : d);
+const kfDeptLabel = d => d === 'sec' ? 'माध्यमिक विभाग' : (d === 'jr' ? 'ज्यु. कॉलेज / उच्च माध्यमिक' : d);
 
 function kfBuildSalIndex(salState) {
   const byMem = {}, byMr = {};
@@ -1071,14 +1073,15 @@ function kfGetRecordList() {
     const dept = p[1] || '';
     const ym = p[2] || '';
     const emps = (rec && Array.isArray(rec.employees)) ? rec.employees : [];
-    let totDed = 0, totIt = 0, totKn = 0;
+    let totKn = 0, totIt = 0, totSp = 0, totDed = 0;
     emps.forEach(se => {
       totKn += kfSalNum(se.krutadnyata);
+      totSp += (rec && rec.specialEnabled) ? kfSalNum(se.special) : 0;
       totIt += kfSalNum(se.incomeTax);
       totDed += kfSalNonIt(se, rec) + kfSalNum(se.incomeTax);
     });
-    return { key, dept, ym, cnt: emps.length, totKn, totIt, totDed, rec };
-  }).filter(x => x.ym).sort((a,b) => (b.ym + b.dept).localeCompare(a.ym + a.dept));
+    return { key, dept, ym, cnt: emps.length, totKn, totSp, totIt, totDed, rec };
+  }).filter(x => x.ym && x.cnt > 0).sort((a,b) => (b.ym + b.dept).localeCompare(a.ym + a.dept));
 }
 
 async function kfSaveSalStateToCloud() {
@@ -1093,7 +1096,7 @@ async function kfSaveSalStateToCloud() {
 }
 
 async function kfLoadCloud() {
-  KF.err = ''; KF.msg = ''; KF.lastReport = null;
+  KF.err = ''; KF.msg = ''; KF.lastReport = null; KF.previewed = false; KF.showLink = false;
   if (typeof TDS_CLOUD === 'undefined' || !TDS_CLOUD.user || !TDS_CLOUD.db) {
     KF.err = 'Firebase कनेक्ट नाही. कृपया शाळा लॉगिन पोर्टलवरून लॉगिन करा.';
     render(); return;
@@ -1103,7 +1106,7 @@ async function kfLoadCloud() {
     const snap = await TDS_CLOUD.db.collection('portalData').doc('salaryDed_' + TDS_CLOUD.user).get();
     if (!snap.exists) {
       KF.salState = null; KF.loaded = false;
-      KF.err = 'या शाळेसाठी Firebase मध्ये कपात यादी अजून सेव्ह नाही. आधी "पगार कपात प्रणाली" मध्ये डेटा भरा.';
+      KF.err = 'या शाळेसाठी Firebase मध्ये कपात यादी अजून सापडली नाही. आधी "पगार कपात प्रणाली" मध्ये डेटा भरा.';
     } else {
       const d = snap.data() || {};
       const parsed = typeof d.dataJson === 'string' ? JSON.parse(d.dataJson) : null;
@@ -1112,13 +1115,17 @@ async function kfLoadCloud() {
       KF.salUpdated = d.updatedAt && d.updatedAt.toDate ? d.updatedAt.toDate().toLocaleString('en-IN') : '';
       KF.loaded = true;
       const list = kfGetRecordList();
-      if (list.length && (!KF.srcKey || !KF.salState.records[KF.srcKey])) {
-        const pick = list.find(x => x.dept === 'sec' && x.totDed > 0) || list.find(x => x.totDed > 0) || list[0];
-        KF.srcKey = pick.key;
-        const mi = kfYmToMi(pick.ym);
+      if (!list.length) {
+        KF.err = 'कपात यादीत कोणताही भरलेला महिना सापडला नाही.';
+      } else {
+        const depts = Array.from(new Set(list.map(x => x.dept)));
+        if (!KF.selDept || !depts.includes(KF.selDept)) KF.selDept = depts.includes('sec') ? 'sec' : depts[0];
+        const deptRecs = list.filter(x => x.dept === KF.selDept);
+        KF.srcKey = deptRecs[0] ? deptRecs[0].key : list[0].key;
+        const mi = kfYmToMi(KF.srcKey.split('|')[2]);
         if (mi >= 0) KF.targetMi = mi;
+        KF.msg = 'आता खाली विभाग व महिना निवडून "रकमा पहा" दाबा.';
       }
-      KF.msg = '✓ कपात यादी लोड झाली (' + list.length + ' महिने उपलब्ध).';
     }
   } catch (e) {
     KF.err = 'कपात यादी लोड करताना त्रुटी: ' + ((e && e.message) || e);
@@ -1127,8 +1134,20 @@ async function kfLoadCloud() {
   }
 }
 
-function kfSelectSrcKey(key) {
+function kfPickDept(dept) {
+  KF.selDept = dept;
+  KF.previewed = false;
+  KF.lastReport = null;
+  KF.showLink = false;
+  const list = kfGetRecordList().filter(x => x.dept === dept);
+  KF.srcKey = list.length ? list[0].key : '';
+  if (KF.srcKey) { const mi = kfYmToMi(KF.srcKey.split('|')[2]); if (mi >= 0) KF.targetMi = mi; }
+  render();
+}
+
+function kfPickMonthKey(key) {
   KF.srcKey = key;
+  KF.previewed = false;
   KF.lastReport = null;
   KF.showLink = false;
   const ym = (key || '').split('|')[2] || '';
@@ -1141,13 +1160,13 @@ async function kfDeleteSalMonth(key) {
   if (!KF.salState || !KF.salState.records || !KF.salState.records[key]) return;
   const p = key.split('|');
   const label = kfYmLabel(p[2]) + ' (' + kfDeptLabel(p[1]) + ')';
-  if (!confirm('⚠️ "' + label + '" चा कपात यादीतील डेटा Firebase मधून कायमचा डिलीट करायचा का?\n(TDS मधील डेटा सुरक्षित राहील!)')) return;
+  if (!confirm('⚠️ "' + label + '" चा कपात यादीतील डेटा डिलीट करायचा का?\n(TDS मधील डेटा सुरक्षित राहील!)')) return;
   try {
     delete KF.salState.records[key];
     await kfSaveSalStateToCloud();
-    const list = kfGetRecordList();
+    const list = kfGetRecordList().filter(x => x.dept === KF.selDept);
     KF.srcKey = list.length ? list[0].key : '';
-    if (KF.srcKey) { const mi = kfYmToMi(KF.srcKey.split('|')[2]); if (mi >= 0) KF.targetMi = mi; }
+    KF.previewed = false;
     KF.lastReport = null;
     KF.msg = '✓ "' + label + '" डिलीट केले!';
     showToast('✓ महिना डिलीट झाला!');
@@ -1161,10 +1180,11 @@ function kfAnalyzeSelected() {
   if (!KF.salState || !KF.srcKey || !KF.salState.records[KF.srcKey]) return null;
   const rec = KF.salState.records[KF.srcKey];
   const ym = KF.srcKey.split('|')[2] || '';
+  const dept = KF.srcKey.split('|')[1] || '';
   const mi = KF.targetMi;
   const idxMap = kfBuildSalIndex(KF.salState);
   const rows = [], unmatched = [];
-  let sumKn = 0, sumSp = 0, sumIt = 0, sumTdsIt = 0, sumSalTot = 0, sumTdsTot = 0;
+  let sumKn = 0, sumSp = 0, sumIt = 0, sumSalTot = 0;
 
   (Array.isArray(rec.employees) ? rec.employees : []).forEach(se => {
     const m = kfMatchEmp(se, idxMap);
@@ -1177,51 +1197,40 @@ function kfAnalyzeSelected() {
       return;
     }
     const te = S.emps[m.idx];
-    const tr = (te.rows && te.rows[mi]) || {};
-    const tdsIt = kfSalNum(tr.it);
-    const tdsTot = kfSalNum(tr.pf)+kfSalNum(tr.pt)+kfSalNum(tr.n14)+kfSalNum(tr.n10)+kfSalNum(tr.kn)+kfSalNum(tr.oth)+tdsIt;
-    sumKn += kn; sumSp += sp; sumIt += it; sumTdsIt += tdsIt; sumSalTot += salTot; sumTdsTot += tdsTot;
-    rows.push({ idx: m.idx, name: te.n || se.nameEn || se.nameMr, by: m.by, kn, sp, it, tdsIt, itDiff: it - tdsIt, salTot, tdsTot, se });
+    sumKn += kn; sumSp += sp; sumIt += it; sumSalTot += salTot;
+    rows.push({ idx: m.idx, name: te.n || se.nameEn || se.nameMr, pan: te.pan || se.pan || '', by: m.by, kn, sp, it, salTot, se });
   });
-  return { ym, mi, rows, unmatched, sumKn, sumSp, sumIt, sumTdsIt, sumSalTot, sumTdsTot };
+  return { ym, dept, mi, rows, unmatched, sumKn, sumSp, sumIt, sumSalTot };
 }
 
 async function kfApplySelectedMonth() {
   const an = kfAnalyzeSelected();
-  if (!an) { alert('कृपया आधी कपात यादी लोड करून महिना निवडा.'); return; }
+  if (!an || !an.rows.length) { alert('Import करण्यासाठी जुळलेले कर्मचारी नाहीत.'); return; }
   const mi = an.mi;
-  let updated = 0, contactsTds = 0, contactsSal = 0, salDirty = false;
+  let updated = 0, salDirty = false;
   an.rows.forEach(r => {
     const te = S.emps[r.idx];
     if (!te) return;
     te.rows = te.rows || Array.from({length:16},()=>({}));
     const tr = te.rows[mi] = te.rows[mi] || {};
-    // Set K.Nidhi -> K.N, Special 1-day salary -> Other, Income Tax -> Inc. Tax
     let ch = false;
     if (r.kn > 0 && kfSalNum(tr.kn) !== r.kn) { tr.kn = r.kn; ch = true; }
     if (kfSalNum(tr.oth) !== r.sp) { tr.oth = r.sp; ch = true; } // Other holds ONLY 1-day salary / special fund
     if (r.it > 0 && kfSalNum(tr.it) !== r.it) { tr.it = r.it; ch = true; }
     if (ch) updated++;
-    // Fill missing PAN/Aadhaar/Mobile both ways (never overwrites existing non-blank data!)
     const se = r.se;
-    if (!kfNormPan(te.pan) && kfNormPan(se.pan)) { te.pan = kfNormPan(se.pan); contactsTds++; }
-    if (!kfDigits(te.aad) && kfDigits(se.aadhaar)) { te.aad = kfDigits(se.aadhaar); contactsTds++; }
-    if (!kfNormMob(te.mob) && kfNormMob(se.mobile)) { te.mob = kfNormMob(se.mobile); contactsTds++; }
-    if (!kfNormPan(se.pan) && kfNormPan(te.pan)) { se.pan = kfNormPan(te.pan); contactsSal++; salDirty = true; }
-    if (!kfDigits(se.aadhaar) && kfDigits(te.aad)) { se.aadhaar = kfDigits(te.aad); contactsSal++; salDirty = true; }
-    if (!kfNormMob(se.mobile) && kfNormMob(te.mob)) { se.mobile = kfNormMob(te.mob); contactsSal++; salDirty = true; }
+    if (!kfNormPan(te.pan) && kfNormPan(se.pan)) te.pan = kfNormPan(se.pan);
+    if (!kfDigits(te.aad) && kfDigits(se.aadhaar)) te.aad = kfDigits(se.aadhaar);
+    if (!kfNormMob(te.mob) && kfNormMob(se.mobile)) te.mob = kfNormMob(se.mobile);
+    if (!kfNormPan(se.pan) && kfNormPan(te.pan)) { se.pan = kfNormPan(te.pan); salDirty = true; }
+    if (!kfDigits(se.aadhaar) && kfDigits(te.aad)) { se.aadhaar = kfDigits(te.aad); salDirty = true; }
+    if (!kfNormMob(se.mobile) && kfNormMob(te.mob)) { se.mobile = kfNormMob(te.mob); salDirty = true; }
     if (!String(se.nameEn||'').trim() && String(te.n||'').trim()) { se.nameEn = String(te.n).trim(); salDirty = true; }
   });
   save();
-  if (salDirty) {
-    try { await kfSaveSalStateToCloud(); } catch (e) { console.warn('Sal contact sync warn:', e); }
-  }
-  const msg = '✅ ' + kfYmLabel(an.ym) + ' → ' + arLab(mi) + ' मध्ये लागू झाले!\n'
-    + 'जुळलेले कर्मचारी: ' + an.rows.length + ' (अपडेट: ' + updated + ')'
-    + (an.unmatched.length ? '\n⚠️ जुळणी बाकी: ' + an.unmatched.length + ' (खालील "नावे जोडा" वर क्लिक करा)' : '');
-  KF.lastReport = msg;
-  KF.msg = '✓ ' + kfYmLabel(an.ym) + ' → ' + arLab(mi) + ' मध्ये ' + an.rows.length + ' कर्मचाऱ्यांची माहिती भरली!';
-  showToast('✓ कपात रक्कम TDS मध्ये घेतली!');
+  if (salDirty) { try { await kfSaveSalStateToCloud(); } catch (e) {} }
+  KF.lastReport = '✅ ' + kfYmLabel(an.ym) + ' (' + kfDeptLabel(an.dept) + ') → ' + arLab(mi) + ' मध्ये ' + an.rows.length + ' कर्मचाऱ्यांचा K.Nidhi (₹' + fmt(an.sumKn) + '), विशेष निधी (₹' + fmt(an.sumSp) + ') व Income Tax (₹' + fmt(an.sumIt) + ') यशस्वीरित्या Import झाला!' + (updated ? ' (अपडेट: ' + updated + ')' : '');
+  showToast('✓ Import पूर्ण झाला!');
   render();
 }
 
@@ -1241,73 +1250,73 @@ async function kfLinkSalNameToTds(salMr, salName, tdsIdxStr) {
       }
     });
   });
-  if (changed) {
-    try { await kfSaveSalStateToCloud(); } catch (e) { alert('त्रृटी: ' + ((e && e.message) || e)); }
-  }
-  showToast('✓ जोडले! आता लागू करा.');
+  if (changed) { try { await kfSaveSalStateToCloud(); } catch (e) { alert('त्रृटी: ' + ((e && e.message) || e)); } }
+  showToast('✓ जोडले!');
   render();
 }
 
 function rKFetch() {
-  const list = KF.loaded ? kfGetRecordList() : [];
-  const an = KF.loaded ? kfAnalyzeSelected() : null;
+  const allList = KF.loaded ? kfGetRecordList() : [];
+  const depts = Array.from(new Set(allList.map(x => x.dept)));
+  const deptMonths = allList.filter(x => x.dept === KF.selDept);
   const mOpts = KF_CAL.map(([mi, mo, mlab]) => `<option value="${mi}" ${KF.targetMi===mi?'selected':''}>${mlab} (${MONTHS[mi]})</option>`).join('');
 
-  let availTbl = '';
-  if (KF.loaded && list.length) {
-    availTbl = `<div class="kf-box"><div style="font-weight:700;color:#1e3a8a;margin-bottom:6px">📋 कपात यादीत सध्या असलेले महिने (${list.length})</div>
-    <div class="sc"><table>
-      <tr><th>अ.क्र.</th><th class="l">महिना</th><th>विभाग</th><th>कर्मचारी</th><th>कपात एकूण ₹</th><th>Income Tax ₹</th><th>कृती</th></tr>
-      ${list.map((x,i)=>`<tr style="${x.key===KF.srcKey?'background:#eff6ff':''}"><td>${i+1}</td><td class="l"><b>${kfYmLabel(x.ym)}</b></td><td>${esc(kfDeptLabel(x.dept))}</td><td>${x.cnt}</td><td>${fmt(x.totDed)}</td><td>${fmt(x.totIt)}</td><td style="white-space:nowrap"><button type="button" onclick="kfSelectSrcKey('${esc(x.key)}')" style="padding:3px 8px;font-size:12px">${x.key===KF.srcKey?'✓ निवडले':'निवडा'}</button> <button type="button" onclick="kfDeleteSalMonth('${esc(x.key)}')" style="padding:3px 8px;font-size:12px;background:#fee2e2;color:#991b1b;border-color:#fca5a5">🗑 डिलीट</button></td></tr>`).join('')}
-    </table></div></div>`;
-  }
-
-  let workHtml = '';
-  if (an) {
-    const itDiffTot = an.sumIt - an.sumTdsIt;
-    const usedSet = new Set(an.rows.map(r => r.idx));
-    const freeOpts = S.emps.map((e,i)=>({e,i})).filter(x => nm(x.e.n) && !usedSet.has(x.i)).map(x => `<option value="${x.i}">${esc(x.e.n)}${x.e.pan?' ('+esc(x.e.pan)+')':''}</option>`).join('');
-    const unmBox = an.unmatched.length ? `<div class="kf-warn" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <span>⚠️ <b>${an.unmatched.length} कर्मचाऱ्यांची</b> नावे TDS शी जुळली नाहीत (PAN नाही).</span>
-      <button type="button" onclick="KF.showLink=!KF.showLink;render()" style="padding:4px 10px;font-size:12px">${KF.showLink?'▲ लपवा':'🔗 नावे जोडा'}</button>
-    </div>${KF.showLink?`<div class="kf-box"><div class="sc"><table><tr><th class="l">कपात यादीतील नाव</th><th class="l">TDS मधील नाव निवडा (1 क्लिकने PAN जोडला जाईल)</th></tr>${an.unmatched.map(u=>`<tr><td class="l"><b>${esc(u.name)}</b></td><td class="l"><select style="max-width:300px" onchange="if(this.value!=='')kfLinkSalNameToTds('${esc(u.salMr||'').replace(/'/g,"\\'")}','${esc(u.salEn||'').replace(/'/g,"\\'")}',this.value)"><option value="">-- निवडा --</option>${freeOpts}</select></td></tr>`).join('')}</table></div></div>`:''}` : '';
-
-    workHtml = `<div class="kf-box" style="background:#f0fdfa;border-color:#5eead4">
+  let stepBox = '';
+  if (KF.loaded && allList.length) {
+    stepBox = `<div class="kf-box" style="background:#f8fbff;border-color:#93c5fd;padding:12px 14px">
+      <div style="font-weight:700;color:#1e3a8a;margin-bottom:8px">कोणत्या विभागाचा व कोणत्या महिन्याचा डेटा घ्यायचा?</div>
       <div class="bar" style="margin:0;align-items:center">
-        <label><b>१. कपात यादीतील महिना:</b> <select onchange="kfSelectSrcKey(this.value)">${list.map(x=>`<option value="${esc(x.key)}" ${x.key===KF.srcKey?'selected':''}>${kfYmLabel(x.ym)} — ${esc(kfDeptLabel(x.dept))} (${x.cnt} कर्म.)</option>`).join('')}</select></label>
-        <label><b>२. TDS मधील महिना:</b> <select onchange="KF.targetMi=+this.value;render()">${mOpts}</select></label>
-        <button class="pri" type="button" onclick="kfApplySelectedMonth()" ${an.rows.length?'':'disabled'}>✅ कपात रक्कम TDS मध्ये घ्या</button>
+        <label><b>१. विभाग:</b> <select onchange="kfPickDept(this.value)">${depts.map(d=>`<option value="${esc(d)}" ${d===KF.selDept?'selected':''}>${esc(kfDeptLabel(d))}</option>`).join('')}</select></label>
+        <label><b>२. कपात यादीतील महिना:</b> <select onchange="kfPickMonthKey(this.value)">${deptMonths.map(x=>`<option value="${esc(x.key)}" ${x.key===KF.srcKey?'selected':''}>${kfYmLabel(x.ym)} (${x.cnt} कर्म. — IT ₹${fmt(x.totIt)})</option>`).join('')}</select></label>
+        <label><b>३. TDS मधील महिना:</b> <select onchange="KF.targetMi=+this.value;render()">${mOpts}</select></label>
       </div>
-      <div style="font-size:12px;color:#334155;margin-top:6px">हे बटण दाबताच: <b>K.Nidhi → K.N</b>, <b>१ दिवसाचा / विशेष निधी → Other</b>, <b>Income Tax → Inc. Tax</b> व रिकामे <b>PAN/आधार/Mob</b> आपोआप भरले जातील.</div>
-    </div>
-    ${KF.lastReport?`<div class="kf-ok" style="white-space:pre-line">${esc(KF.lastReport)}</div>`:''}
-    ${unmBox}
-    <div class="kf-box" style="display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px">
-      <div>जुळलेले कर्मचारी: <b>${an.rows.length}</b></div>
-      <div>K.Nidhi: <b>₹${fmt(an.sumKn)}</b></div>
-      <div>विशेष निधी (→Other): <b>₹${fmt(an.sumSp)}</b></div>
-      <div>कपात एकूण: <b>₹${fmt(an.sumSalTot)}</b></div>
-      <div>TDS एकूण: <b>₹${fmt(an.sumTdsTot)}</b></div>
-      <div>कपात IT: <b>₹${fmt(an.sumIt)}</b></div>
-      <div>TDS IT: <b>₹${fmt(an.sumTdsIt)}</b></div>
-      <div>IT फरक: <b style="color:${itDiffTot===0?'#15803d':'#dc2626'}">${itDiffTot===0?'✓ ₹0':'₹'+fmt(itDiffTot)}</b></div>
-    </div>
-    <div class="sc"><table>
-      <tr><th>अ.क्र.</th><th class="l">कर्मचारी</th><th>जुळणी</th><th>K.Nidhi</th><th>विशेष निधी (Other)</th><th>कपात एकूण</th><th>TDS एकूण</th><th>कपात IT</th><th>TDS IT</th><th>IT फरक</th></tr>
-      ${an.rows.map((r,i)=>`<tr style="${r.itDiff!==0?'background:#fef2f2':''}"><td>${i+1}</td><td class="l">${esc(r.name)}</td><td><span class="kf-pill info">${esc(r.by)}</span></td><td>${fmt(r.kn)}</td><td>${fmt(r.sp)}</td><td><b>${fmt(r.salTot)}</b></td><td>${fmt(r.tdsTot)}</td><td><b>${fmt(r.it)}</b></td><td>${fmt(r.tdsIt)}</td><td>${r.itDiff===0?'<span class="kf-pill ok">✓ जुळले</span>':'<span class="kf-pill bad">₹'+fmt(r.itDiff)+'</span>'}</td></tr>`).join('')}
-      <tr class="tt"><td colspan="3" class="l">एकूण (${an.rows.length})</td><td>${fmt(an.sumKn)}</td><td>${fmt(an.sumSp)}</td><td>${fmt(an.sumSalTot)}</td><td>${fmt(an.sumTdsTot)}</td><td>${fmt(an.sumIt)}</td><td>${fmt(an.sumTdsIt)}</td><td style="color:${itDiffTot===0?'#15803d':'#dc2626'}">${itDiffTot===0?'✓ ₹0':'₹'+fmt(itDiffTot)}</td></tr>
-    </table></div>`;
+      <div class="bar" style="margin:10px 0 0">
+        <button class="pri" type="button" onclick="KF.previewed=true;KF.lastReport=null;render()">👀 K.Nidhi व Income Tax रकमा पहा</button>
+        ${KF.srcKey?`<button type="button" onclick="kfDeleteSalMonth('${esc(KF.srcKey)}')" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5">🗑 हा महिना कपात यादीतून डिलीट करा</button>`:''}
+      </div>
+    </div>`;
   }
 
-  $('#app').innerHTML = `<h3>🔄 कपात यादीतून K.Nidhi, विशेष निधी व Income Tax घ्या</h3>
+  let previewHtml = '';
+  if (KF.loaded && KF.previewed && KF.srcKey) {
+    const an = kfAnalyzeSelected();
+    if (an) {
+      const usedSet = new Set(an.rows.map(r => r.idx));
+      const freeOpts = S.emps.map((e,i)=>({e,i})).filter(x => nm(x.e.n) && !usedSet.has(x.i)).map(x => `<option value="${x.i}">${esc(x.e.n)}${x.e.pan?' ('+esc(x.e.pan)+')':''}</option>`).join('');
+      const unmHtml = an.unmatched.length ? `<div class="kf-warn" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <span>⚠️ <b>${an.unmatched.length} कर्मचाऱ्यांची</b> नावे जुळली नाहीत (PAN नाही).</span>
+        <button type="button" onclick="KF.showLink=!KF.showLink;render()" style="padding:4px 10px;font-size:12px">${KF.showLink?'▲ लपवा':'🔗 नावे जोडा'}</button>
+      </div>${KF.showLink?`<div class="kf-box"><div class="sc"><table><tr><th class="l">कपात यादीतील नाव</th><th class="l">TDS मधील नाव निवडा</th></tr>${an.unmatched.map(u=>`<tr><td class="l"><b>${esc(u.name)}</b></td><td class="l"><select style="max-width:290px" onchange="if(this.value!=='')kfLinkSalNameToTds('${esc(u.salMr||'').replace(/'/g,"\\'")}','${esc(u.salEn||'').replace(/'/g,"\\'")}',this.value)"><option value="">-- निवडा --</option>${freeOpts}</select></td></tr>`).join('')}</table></div></div>`:''}` : '';
+
+      previewHtml = `<div class="kf-box" style="background:#f0fdf4;border-color:#86efac;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+        <div style="font-size:13.5px">
+          <b>${kfYmLabel(an.ym)} (${esc(kfDeptLabel(an.dept))})</b> → <b>${arLab(an.mi)}</b> &nbsp;|&nbsp;
+          कर्मचारी: <b>${an.rows.length}</b> &nbsp;|&nbsp;
+          एकूण K.Nidhi: <b>₹${fmt(an.sumKn)}</b> &nbsp;|&nbsp;
+          विशेष निधी (Other): <b>₹${fmt(an.sumSp)}</b> &nbsp;|&nbsp;
+          एकूण Income Tax: <b>₹${fmt(an.sumIt)}</b>
+        </div>
+        <button class="pri" type="button" style="background:#15803d;font-weight:700" onclick="kfApplySelectedMonth()" ${an.rows.length?'':'disabled'}>✅ बरोबर आहे — Import करा</button>
+      </div>
+      ${unmHtml}
+      <div class="sc"><table>
+        <tr><th>अ.क्र.</th><th class="l">कर्मचाऱ्याचे नाव</th><th>PAN</th><th>K.Nidhi ₹</th><th>विशेष निधी (Other) ₹</th><th>Income Tax ₹</th></tr>
+        ${an.rows.map((r,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(r.name)}</b></td><td class="en">${esc(r.pan||'-')}</td><td>${fmt(r.kn)}</td><td>${fmt(r.sp)}</td><td><b>${fmt(r.it)}</b></td></tr>`).join('')}
+        <tr class="tt"><td colspan="3" class="l">एकूण (${an.rows.length} कर्मचारी)</td><td>${fmt(an.sumKn)}</td><td>${fmt(an.sumSp)}</td><td>${fmt(an.sumIt)}</td></tr>
+      </table></div>
+      <div class="bar" style="margin-top:8px"><button class="pri" type="button" style="background:#15803d;font-weight:700" onclick="kfApplySelectedMonth()" ${an.rows.length?'':'disabled'}>✅ बरोबर आहे — Import करा</button></div>`;
+    }
+  }
+
+  $('#app').innerHTML = `<h3>🔄 कपात यादीतून K.Nidhi व Income Tax Import</h3>
   <div class="bar">
     <button class="pri" onclick="kfLoadCloud()" ${KF.loading?'disabled':''}>${KF.loading?'⏳ लोड होत आहे...':'☁️ कपात यादी लोड करा'}</button>
     <button onclick="go('knitp')">🖨️ वार्षिक K.N + IT प्रिंट</button>
     <button onclick="go('ent')">पगार एन्ट्रीवर परत जा</button>
   </div>
   ${KF.err?`<div class="kf-err">⚠ ${esc(KF.err)}</div>`:''}
-  ${KF.msg&&!KF.lastReport?`<div class="kf-ok">${esc(KF.msg)}${KF.salUpdated?' (अपडेट: '+esc(KF.salUpdated)+')':''}</div>`:''}
-  ${availTbl}${workHtml}`;
+  ${KF.lastReport?`<div class="kf-ok">${esc(KF.lastReport)}</div>`:(KF.msg?`<div class="kf-ok">${esc(KF.msg)}${KF.salUpdated?' (अपडेट: '+esc(KF.salUpdated)+')':''}</div>`:'')}
+  ${stepBox}${previewHtml}`;
 }
 
 function buildKnItPrintHtml(mode) {
