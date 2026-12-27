@@ -149,7 +149,57 @@ input[type=number],input[type=date]{font-family:Arial,Helvetica,Roboto,sans-seri
 #et td input[data-f]{width:76px;max-width:100%;box-sizing:border-box}
 @media(max-width:700px){.ent-main>select{max-width:48vw}.ent-toolbar{padding:4px}.ent-note{font-size:11px}}
 </style>
+<style>
+.bb-wrap{background:#fff;color:#111;border:1px solid #888;padding:10px 12px;margin:8px auto;max-width:100%}
+.bb-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.bb-wrap th,.bb-wrap td{border:1px solid #333;padding:3px 5px;vertical-align:middle;white-space:normal}
+.bb-wrap th{background:#eef2f8;font-weight:700}
+.bb-wrap .yell{background:#ffff00!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bb-wrap .sec{background:#ededed!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bb-wrap .hdr{background:#d9e1f2!important;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 10px;margin:6px 0}
+.bb-grid label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+.bb-grid input{width:100%;box-sizing:border-box;padding:4px 6px;font-size:13px}
+.bb-calc-tbl{font-size:11px!important}
+.bb-calc-tbl th,.bb-calc-tbl td{padding:2px 3px!important;white-space:nowrap}
+.bb-calc-tbl td.num{text-align:right;font-family:Arial,Helvetica,sans-serif}
+.bb-pb{page-break-before:always;break-before:page}
+@media print{
+  body.prn-12bb>main,body.prn-12bb>.no{display:none!important}
+  body.prn-12bb>#prn{display:block!important}
+  .bb-wrap{border:0;margin:0;padding:0}
+  .bb-wrap table{font-size:10.5px}
+  .bb-calc-tbl{font-size:9px!important}
+  .bb-calc-tbl th,.bb-calc-tbl td{padding:2px 2.5px!important}
+}
+.sh-warn{margin:8px 0;padding:8px 10px;background:#fff7ed;border:1px solid #fb923c;border-radius:6px;font-size:13px;color:#7c2d12}
+.sh-ok{margin:8px 0;padding:9px 12px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;font-size:13px;color:#14532d}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<style>
+.cloud-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 14px;background:#0f2f4f;color:#fff;font-size:13px;border-bottom:2px solid #0ea5e9}
+.cloud-bar a.cb-back,.cloud-bar button.cb-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:7px;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font-family:inherit}
+.cloud-bar a.cb-back:hover,.cloud-bar button.cb-btn:hover{background:rgba(255,255,255,.26)}
+.cloud-bar button.cb-save{background:#16a34a;border-color:#22c55e}
+.cloud-bar .cb-status{font-size:12px;opacity:.95}
+.cloud-bar .cb-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+@media print{.cloud-bar{display:none!important}}
+</style>
 </head><body>
+<div id="cloudBar" class="cloud-bar no">
+  <div class="cb-group">
+    <a class="cb-back" href="https://rayatsevaksujit.github.io/Dakhala/">← शाळा डॅशबोर्डवर परत जा</a>
+    <span id="cbSchool">☁ शाळा लॉगिन तपासत आहे...</span>
+  </div>
+  <div class="cb-group">
+    <span id="cbStatus" class="cb-status"></span>
+    <button type="button" id="cbSaveBtn" class="cb-btn cb-save" style="display:none" onclick="tdsCloudSave(true)">☁ Cloud Save</button>
+    <button type="button" id="cbPullBtn" class="cb-btn" style="display:none" onclick="tdsCloudLoad(true)">🔄 Cloud Sync</button>
+    <a id="cbLoginLink" class="cb-back" style="display:none" href="https://rayatsevaksujit.github.io/Dakhala/">🔑 शाळा लॉगिन करा</a>
+  </div>
+</div>
 <header class="no"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div class="logo"><span class="bd en">eD</span><span class="lg en">eDost</span><span class="ds en">(Digital Sathidar)</span></div><a href="index.html" class="btn-nav-home">🏠 सर्व टूल्स (Home)</a></div><h1>TDS / Income Tax प्रणाली</h1><p>आयकर माहिती फॉर्म: Excel ला पर्याय. कर्मचारी निहाय पगार व कपात भरा, तिमाही बेरीज आपोआप, प्रिंट स्टेटमेंट तयार.</p></header>
 <div id="nav" class="no"></div>
 <main id="app"></main><div id="prn"></div>
@@ -170,7 +220,7 @@ function addDept(){const n=prompt('नवीन विभागाचे ना�
 function delDept(){const keys=Object.keys(DEPTS);if(keys.length<=1){alert("किमान एक विभाग असणे आवश्यक आहे. हा एकमेव विभाग हटवता येणार नाही.");return}const currName=DEPTS[S.dept]||S.dept;if(!confirm(currName + " हा विभाग आणि त्यातील सर्व कर्मचाऱ्यांचा पगार डेटा कायमचा हटवायचा का?"))return;const oldCode=S.dept;delete DEPTS[oldCode];if(S.deptNames)delete S.deptNames[oldCode];if(S.departments)delete S.departments[oldCode];const nextKey=Object.keys(DEPTS)[0];switchDept(nextKey)}
 
 function reportDepts(){return deptEntries().filter(([k])=>k===S.dept||!!(S.departments&&S.departments[k]));}
-function load(){try{S=JSON.parse(localStorage.getItem('sal-stmt-v1')||'null')}catch(e){S=null}
+function load(){try{S=JSON.parse(localStorage.getItem(TDS_LS_KEY())||'null')}catch(e){S=null}
  if(!S||!S.emps)S={school:'',tan:'',addr:'',yr:2025,da:58,hra:10,auto:true,cur:0,emps:[newEmp()]};
  S.emps.forEach(e=>{while(e.rows.length<16)e.rows.push({})});if(S.cur>=S.emps.length)S.cur=0;if(!S.dar||S.dar.length<16)S.dar=Array(16).fill(S.da);if(!S.ch)S.ch=Array.from({length:4},()=>Array.from({length:3},()=>({})));if(!S.pg)S.pg={size:'A4',or:'landscape',m:8,sc:100};
  S.dept=S.dept||'sec';S.departments=S.departments||{};if(!S.departments[S.dept])S.departments[S.dept]={emps:S.emps,ch:S.ch};
@@ -179,7 +229,7 @@ function load(){try{S=JSON.parse(localStorage.getItem('sal-stmt-v1')||'null')}ca
  for(const k of ['hsec','jc']){const d=S.departments[k];const hasData=!!(d&&Array.isArray(d.emps)&&d.emps.some(e=>(e.rows||[]).some(r=>Object.values(r||{}).some(v=>v!==''&&v!=null))));if(!hasData){delete S.deptNames[k];delete S.departments[k];}}
  Object.assign(DEPTS,S.deptNames);
  const active=S.departments[S.dept];S.emps=active.emps||S.emps;S.ch=active.ch||S.ch;S.emps.forEach(e=>{while(!e.rows)e.rows=[];while(e.rows.length<16)e.rows.push({})});if(!S.emps.length)S.emps=[newEmp()];if(S.cur>=S.emps.length)S.cur=0;delete S.lock;S.ack=true;if(!S.hrr||S.hrr.length<16)S.hrr=Array(16).fill(S.hra||10);}
-function save(){if(S){S.departments=S.departments||{};S.departments[S.dept||'sec']={emps:S.emps,ch:S.ch};try{localStorage.setItem('sal-stmt-v1',JSON.stringify(S))}catch(e){}}}
+function save(){if(S){S.departments=S.departments||{};S.departments[S.dept||'sec']={emps:S.emps,ch:S.ch};try{localStorage.setItem(TDS_LS_KEY(),JSON.stringify(S));tdsScheduleCloudSave()}catch(e){}}}
 function switchDept(code){if(!DEPTS[code]||code===S.dept)return;save();S.dept=code;const d=S.departments[code];S.emps=d&&d.emps?d.emps:[newEmp()];S.ch=d&&d.ch?d.ch:Array.from({length:4},()=>Array.from({length:3},()=>({})));S.cur=0;save();render()}
 function deptBar(){const canDel=Object.keys(DEPTS).length>1;return `<div class="deptbar no"><strong>विभाग निवडा :</strong><select aria-label="विभाग निवडा" onchange="switchDept(this.value)">${Object.entries(DEPTS).map(([k,v])=>`<option value="${k}" ${S.dept===k?'selected':''}>${v}</option>`).join('')}</select><button onclick="renDept()">✎ नाव बदला</button><button onclick="addDept()">+ विभाग वाढवा</button>${canDel?`<button onclick="delDept()" style="color:#d32f2f;border-color:#d32f2f">🗑️ विभाग हटवा</button>`:''}<span class="mut">प्रत्येक विभागाची कर्मचारी, पगार व Challan माहिती स्वतंत्र जतन होते.</span></div>`}
 const cur=()=>S.emps[S.cur];
@@ -193,9 +243,9 @@ function toggleNav(title){navOpen=navOpen===title?'':title;render()}
 function applyPg(){let el=$('#pgs');if(!el){el=document.createElement('style');el.id='pgs';document.head.appendChild(el)}const p=S.pg;el.textContent='@page{size:'+p.size+' '+p.or+';margin:'+p.m+'mm}@media print{.st{zoom:'+((p.sc||100)/100)+'}}'}
 function render(){fixN();applyPg();applyFont();
  if(!S.yearly)S.yearly={months:Array.from({length:12},()=>({sec:{},hsec:{}})),quarters:Array.from({length:4},()=>({}))};
- const groups=[['कर्मचारी व पगार',[['emp','कर्मचारी'],['ent','पगार एन्ट्री'],['st','स्टेटमेंट']]],['आढावा व तिमाही',[['sum','सारांश'],['q','तिमाही Q1-Q4']]],['आयकर अहवाल',[['yrpt','प्रपत्र–१: मासिक नोंद'],['qrep','प्रपत्र–२: तिमाही पूर्तता'],['annual','कर्मचारीनिहाय व वार्षिक अहवाल'],['f16','Form 16']]],['सेटिंग्ज',[['ar','D.A / H.R.A दर व फरक'],['help','मार्गदर्शन'],['set','सेटिंग्ज / बॅकअप']]]];
+ const groups=[['कर्मचारी व पगार',[['emp','कर्मचारी'],['shimp','शालार्थ Import'],['ent','पगार एन्ट्री'],['st','स्टेटमेंट']]],['आढावा व तिमाही',[['sum','सारांश'],['q','तिमाही Q1-Q4']]],['आयकर अहवाल',[['yrpt','प्रपत्र–१: मासिक नोंद'],['qrep','प्रपत्र–२: तिमाही पूर्तता'],['annual','कर्मचारीनिहाय व वार्षिक अहवाल'],['f16','Form 16'],['f12bb','Form-12BB / वार्षिक माहिती']]],['सेटिंग्ज',[['ar','D.A / H.R.A दर व फरक'],['help','मार्गदर्शन'],['set','सेटिंग्ज / बॅकअप']]]];
  if(navOpen&&!groups.some(([title])=>title===navOpen))navOpen=(groups.find(([title,items])=>items.some(([k])=>k===tab))||groups[0])[0]; $('#nav').innerHTML=deptBar()+groups.map(([title,items])=>`<div class="navgroup ${navOpen===title?'':'closed'}"><button class="navhead" onclick="toggleNav('${title}')">${title}<span>${navOpen===title?'−':'+'}</span></button><div class="navitems">${items.map(([k,l])=>`<button class="t-${k} ${k==tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('')}</div></div>`).join('');
- ({emp:rEmp,ent:rEnt,st:rSt,sum:rSum,q:rQ,ar:rAr,help:rHelp,set:rSet,yrpt:rYearly,qrep:rQuarterReport,annual:rAnnual,f16:rForm16})[tab]()}
+ ({emp:rEmp,shimp:rShImp,ent:rEnt,st:rSt,sum:rSum,q:rQ,ar:rAr,help:rHelp,set:rSet,yrpt:rYearly,qrep:rQuarterReport,annual:rAnnual,f16:rForm16,f12bb:rF12bb})[tab]()}
 const sel=()=>`<select onchange="S.cur=+this.value;save();render()">${S.emps.map((e,i)=>`<option value="${i}" ${i==S.cur?'selected':''}>${i+1}. ${esc(e.n)||'(नाव नाही)'}</option>`).join('')}</select>`;
 function rEmp(){$('#app').innerHTML=`<div class="bar"><button class="pri" onclick="addEmp()">+ नवीन कर्मचारी</button><span class="mut">एकूण ${S.emps.length} कर्मचारी. बदल आपोआप सेव्ह होतात.</span><span class="er" id="dupt" style="font-size:13px"></span></div><div class="mut" style="margin:0 0 8px">⚠ नाव लिहिताना <b>पूर्ण नाव</b> (PAN कार्डप्रमाणे) लिहा, फक्त पहिले नाव किंवा आडनाव नको. एकाच नावाचे अनेक कर्मचारी चालतात; नाव, PAN व आधार तिन्ही सारखे असतील तरच डबल एन्ट्रीचा इशारा येतो.</div><div class="sc"><table><tr><th>अ.क्र.</th><th class="l">पूर्ण नाव</th><th class="l">पदनाम</th><th>PAN</th><th>आधार</th><th>मोबाईल</th><th></th></tr>${S.emps.map((e,i)=>`<tr><td>${i+1}</td><td><input class="w" placeholder="पूर्ण नाव लिहा" value="${esc(e.n)}" oninput="S.emps[${i}].n=this.value;save();dupChk()"><div class="er" id="dn${i}"></div></td><td><input value="${esc(e.d)}" oninput="S.emps[${i}].d=this.value;save()"></td><td><input class="en" maxlength="10" value="${esc(e.pan)}" oninput="vf(${i},'pan',this)"><div class="er" id="e${i}pan"></div></td><td><input class="en" maxlength="12" inputmode="numeric" value="${esc(e.aad)}" oninput="vf(${i},'aad',this)"><div class="er" id="e${i}aad"></div></td><td><input class="en" maxlength="10" inputmode="numeric" value="${esc(e.mob)}" oninput="vf(${i},'mob',this)"><div class="er" id="e${i}mob"></div></td><td><button onclick="delEmp(${i})">हटवा</button></td></tr>`).join('')}</table></div>`;S.emps.forEach((e,i)=>['pan','aad','mob'].forEach(k=>vmsg(i,k)));dupChk()}
 const VF={pan:{re:/[^A-Za-z0-9]/g,max:10,ok:v=>/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v),msg:'PAN चुकीचा आहे (उद. ABCDE1234F)'},aad:{re:/\D/g,max:12,ok:v=>v.length==12,msg:'आधार चुकीचा आहे - 12 अंकी हवा'},mob:{re:/\D/g,max:10,ok:v=>/^[6-9][0-9]{9}$/.test(v),msg:'मोबाईल चुकीचा आहे - 10 अंकी हवा (6 ते 9 ने सुरू)'}};
@@ -397,7 +447,7 @@ function rAnnual(){
 }
 function rForm16(){const e=cur(),c=calc(e);$('#app').innerHTML=`<div class="bar no">${sel()}<button class="pri" onclick="window.print()">Form 16 मसुदा प्रिंट</button></div><div class="st"><h2 style="text-align:center">FORM 16 — कर्मचारीनिहाय आयकर विवरण (मसुदा)</h2><p style="text-align:center">आर्थिक वर्ष ${S.yr+1}-${String(S.yr+2).slice(-2)}</p><table><tr><th>शाळा / कार्यालय</th><td>${esc(S.school)}</td><th>TAN</th><td>${esc(S.tan)}</td></tr><tr><th>पत्ता</th><td colspan="3">${esc(S.addr)}</td></tr><tr><th>कर्मचाऱ्याचे नाव</th><td>${esc(e.n)}</td><th>PAN</th><td>${esc(e.pan)}</td></tr><tr><th>पदनाम</th><td>${esc(e.d)}</td><th>विभाग</th><td>${esc(DEPTS[S.dept]||S.dept)}</td></tr><tr><th>वार्षिक पगार (नोंदीनुसार)</th><td>${fmt(c.t.g)}</td><th>एकूण TDS / आयकर कपात</th><td>${fmt(c.t.it)}</td></tr>${c.q.map((q,i)=>`<tr><th>Q${i+1} पगार</th><td>${fmt(q.g)}</td><th>Q${i+1} आयकर</th><td>${fmt(q.it)}</td></tr>`).join('')}</table><p><b>महत्त्वाची सूचना:</b> हा उपलब्ध पगार एन्ट्रीवर आधारित मसुदा आहे; अधिकृत Form 16 नाही. अधिकृत प्रमाणपत्रासाठी लागू आर्थिक वर्षाचे Form 16 Part A/Part B तपशील, करप्रणाली, करपात्र उत्पन्न, वजावटी, कर-स्लॅब, cess आणि TDS return/चालान पडताळणी आवश्यक आहे.</p><p style="margin-top:45px">अधिकृत स्वाक्षरी: ____________________</p></div>`}
 function rSet(){$('#app').innerHTML=`<div style="max-width:560px"><label class="f">शाळेचे नाव</label><input style="width:100%;box-sizing:border-box" value="${esc(S.school)}" oninput="S.school=this.value;save()"><label class="f">TAN</label><input value="${esc(S.tan)}" oninput="S.tan=this.value;save()"><label class="f">पत्ता ओळ</label><input style="width:100%;box-sizing:border-box" value="${esc(S.addr)}" oninput="S.addr=this.value;save()"><label class="f">पगार सुरू होणारे वर्ष (मार्च कोणत्या वर्षाचा; सध्या Mar.${String(S.yr).slice(2)} पासून Feb.${String(S.yr+1).slice(2)})</label><input type="number" value="${S.yr}" oninput="S.yr=+this.value||2025;save()"><h3>विभाग व्यवस्थापन</h3><p class="mut">सुरुवातीला विभाग १ उपलब्ध आहे. आवश्यकतेनुसार + विभाग वाढवा वापरून नवीन विभाग तयार करा. प्रत्येक विभागाची माहिती स्वतंत्र राहते.</p><div class="bar">${Object.keys(DEPTS).map(k=>`<input style="width:230px" value="${esc(DEPTS[k])}" onchange="setDeptName('${k}',this.value)">`).join('')}<button class="pri" onclick="addDept()">+ विभाग वाढवा</button></div><h3>D.A / H.R.A</h3><p class="mut">D.A व H.R.A चे दर बदलणे आणि फरक (arrears) भरणे हे सर्व कर्मचाऱ्यांसाठी एकाच ठिकाणी, वरील <b>D.A / H.R.A दर व फरक</b> पानावर आहे.</p>
-<h3>अक्षरे (फॉन्ट)</h3><div class="bar"><label>फॉन्ट <select onchange="S.font=this.value;save();applyFont()">${[['noto','Noto Sans Devanagari'],['mukta','Mukta'],['hind','Hind'],['sakal','Sakal Marathi']].map(([v,l])=>`<option value="${v}" ${(S.font||'sakal')==v?'selected':''}>${l}</option>`).join('')}</select></label><label>अक्षरांचा आकार <select onchange="S.fs=+this.value;save();applyFont()">${[13,14,15,16,17,18,20].map(v=>`<option ${(S.fs||15)==v?'selected':''}>${v}</option>`).join('')}</select></label></div><p class="mut">सर्व फॉन्टमध्ये अंक नेहमी इंग्रजीत (1, 2, 3) दिसतात. Noto Sans Devanagari, Mukta आणि Hind इंटरनेटवरून येतात. Sakal Marathi तुमच्या संगणकावर इंस्टॉल असेल तरच दिसतो.</p><h3>K.N</h3><div class="bar"><label>K.N % (एकूण पगाराच्या) <input type="number" step="0.01" style="width:80px" value="${S.kn}" oninput="S.kn=+this.value||0;save()"></label></div><p class="mut">K.N = एकूण पगाराच्या त्या %, पूर्ण रुपयांत (पैसे नाहीत, जवळच्या रुपयाला राउंड). हवा तेव्हा रकान्यात थेट बदला.</p><h3>NPS दर</h3><div class="bar"><label>NPS 14% <input type="number" step="0.01" style="width:80px" value="${S.n14}" oninput="S.n14=+this.value||0;save()"></label><label>NPS 10% <input type="number" step="0.01" style="width:80px" value="${S.n10}" oninput="S.n10=+this.value||0;save()"></label><label><input type="checkbox" ${S.npa?'checked':''} onchange="S.npa=this.checked;save()"> NPS All. मध्येही 14% रक्कम भरा</label></div><p class="mut">गणना (Pay + D.A) च्या त्या % नुसार. फक्त NPS लागू असलेल्या कर्मचाऱ्याला (पगार एन्ट्री पानावर चेकबॉक्स). आपोआप भरलेली रक्कम बदलायची असल्यास रकान्यात थेट लिहा.</p><h3>पेज सेटअप (प्रिंट)</h3><div class="bar"><label>कागद <select onchange="S.pg.size=this.value;save();applyPg()">${['A4','A3','Legal','Letter'].map(v=>`<option ${S.pg.size==v?'selected':''}>${v}</option>`).join('')}</select></label><label>दिशा <select onchange="S.pg.or=this.value;save();applyPg()"><option value="landscape" ${S.pg.or=='landscape'?'selected':''}>आडवा (Landscape)</option><option value="portrait" ${S.pg.or=='portrait'?'selected':''}>उभा (Portrait)</option></select></label></div><div class="bar"><label>मार्जिन (mm) <input type="number" min="0" max="40" style="width:80px" value="${S.pg.m}" oninput="S.pg.m=+this.value||0;save();applyPg()"></label><label>स्केल % <input type="number" min="40" max="150" style="width:80px" value="${S.pg.sc}" oninput="S.pg.sc=+this.value||100;save();applyPg()"></label></div><p class="mut">सध्या: A4 आडवा, मार्जिन 8 mm, स्केल 100%. टेबल एका पानात बसत नसेल तर स्केल कमी करा (उद. 85). प्रिंट डायलॉगमध्ये Margins ला Default ठेवा.</p><h3>बॅकअप</h3><p class="mut">डेटा या ब्राउझरमध्ये सेव्ह होतो. दुसऱ्या फोन/संगणकावर नेण्यासाठी किंवा सुरक्षित ठेवण्यासाठी खालील कोड कॉपी करून ठेवा.</p><div class="bar"><button onclick="exp()">बॅकअप कोड तयार करा</button><button class="pri" onclick="imp()">कोडवरून डेटा परत आणा</button></div><textarea id="bk" placeholder="येथे बॅकअप कोड दिसेल / पेस्ट करा"></textarea><h3>Excel मधून डेटा परत आणा (Import)</h3><p class="mut" style="color:#d33">सूचना: फक्त याच पानावरून एक्सपोर्ट केलेली Excel फाईल निवडा. तिच्यात कोणतेही बदल (शीट्स, रकाने, ओळी, नावे) करू नका, नाहीतर माहिती नीट वाचली जाणार नाही. Import केल्यावर सध्याचा डेटा बदलला जाईल. फॉन्टची निवड Excel मध्ये जात नाही.</p><div class="bar"><input type="file" accept=".xlsx" onchange="xiPick(this)"></div><div class="mut" id="xim"></div><div class="bar" id="xia" style="display:none"><button class="pri" onclick="xiApply()">हा डेटा लागू करा (सध्याचा डेटा बदलला जाईल)</button></div><h3>डेटा पुसणे</h3><p class="mut">डेटा फक्त या संगणकाच्या ब्राउझरमध्ये सेव्ह होतो. नवीन वर्षासाठी किंवा दुसऱ्याला संगणक देताना तो पुसा. आधी बॅकअप कोड कॉपी करून ठेवा.</p><div class="bar"><button onclick="clrPay()">फक्त पगाराचे आकडे पुसा (कर्मचारी व सेटिंग्ज तसेच)</button><button onclick="clrAll()" style="border-color:#c0392b">सर्व काही पुसा (पूर्ण रिकामा फॉर्म)</button></div></div>`}
+<h3>अक्षरे (फॉन्ट)</h3><div class="bar"><label>फॉन्ट <select onchange="S.font=this.value;save();applyFont()">${[['noto','Noto Sans Devanagari'],['mukta','Mukta'],['hind','Hind'],['sakal','Sakal Marathi']].map(([v,l])=>`<option value="${v}" ${(S.font||'sakal')==v?'selected':''}>${l}</option>`).join('')}</select></label><label>अक्षरांचा आकार <select onchange="S.fs=+this.value;save();applyFont()">${[13,14,15,16,17,18,20].map(v=>`<option ${(S.fs||15)==v?'selected':''}>${v}</option>`).join('')}</select></label></div><p class="mut">सर्व फॉन्टमध्ये अंक नेहमी इंग्रजीत (1, 2, 3) दिसतात. Noto Sans Devanagari, Mukta आणि Hind इंटरनेटवरून येतात. Sakal Marathi तुमच्या संगणकावर इंस्टॉल असेल तरच दिसतो.</p><h3>K.N</h3><div class="bar"><label>K.N % (एकूण पगाराच्या) <input type="number" step="0.01" style="width:80px" value="${S.kn}" oninput="S.kn=+this.value||0;save()"></label></div><p class="mut">K.N = एकूण पगाराच्या त्या %, पूर्ण रुपयांत (पैसे नाहीत, जवळच्या रुपयाला राउंड). हवा तेव्हा रकान्यात थेट बदला.</p><h3>NPS दर</h3><div class="bar"><label>NPS 14% <input type="number" step="0.01" style="width:80px" value="${S.n14}" oninput="S.n14=+this.value||0;save()"></label><label>NPS 10% <input type="number" step="0.01" style="width:80px" value="${S.n10}" oninput="S.n10=+this.value||0;save()"></label><label><input type="checkbox" ${S.npa?'checked':''} onchange="S.npa=this.checked;save()"> NPS All. मध्येही 14% रक्कम भरा</label></div><p class="mut">गणना (Pay + D.A) च्या त्या % नुसार. फक्त NPS लागू असलेल्या कर्मचाऱ्याला (पगार एन्ट्री पानावर चेकबॉक्स). आपोआप भरलेली रक्कम बदलायची असल्यास रकान्यात थेट लिहा.</p><h3>पेज सेटअप (प्रिंट)</h3><div class="bar"><label>कागद <select onchange="S.pg.size=this.value;save();applyPg()">${['A4','A3','Legal','Letter'].map(v=>`<option ${S.pg.size==v?'selected':''}>${v}</option>`).join('')}</select></label><label>दिशा <select onchange="S.pg.or=this.value;save();applyPg()"><option value="landscape" ${S.pg.or=='landscape'?'selected':''}>आडवा (Landscape)</option><option value="portrait" ${S.pg.or=='portrait'?'selected':''}>उभा (Portrait)</option></select></label></div><div class="bar"><label>मार्जिन (mm) <input type="number" min="0" max="40" style="width:80px" value="${S.pg.m}" oninput="S.pg.m=+this.value||0;save();applyPg()"></label><label>स्केल % <input type="number" min="40" max="150" style="width:80px" value="${S.pg.sc}" oninput="S.pg.sc=+this.value||100;save();applyPg()"></label></div><p class="mut">सध्या: A4 आडवा, मार्जिन 8 mm, स्केल 100%. टेबल एका पानात बसत नसेल तर स्केल कमी करा (उद. 85). प्रिंट डायलॉगमध्ये Margins ला Default ठेवा.</p><h3>बॅकअप</h3><p class="mut">डेटा या ब्राउझरमध्ये सेव्ह होतो. दुसऱ्या फोन/संगणकावर नेण्यासाठी किंवा सुरक्षित ठेवण्यासाठी खालील कोड कॉपी करून ठेवा.</p><div class="bar"><button onclick="exp()">बॅकअप कोड तयार करा</button><button class="pri" onclick="imp()">कोडवरून डेटा परत आणा</button></div><textarea id="bk" placeholder="येथे बॅकअप कोड दिसेल / पेस्ट करा"></textarea><h3>शालार्थ पगार शीट Import (१ ते १२ महिने एकत्र)</h3><p class="mut">शालार्थ Abstract Report Excel (.xlsx / .xls) मधील १ ते १२ महिन्यांच्या फाईल्स एकदम अपलोड करून पगार, भत्ते, बँक तपशील व सरकारी कपाती भरा.</p><div class="bar"><button class="pri" onclick="go('shimp')">शालार्थ Excel Import उघडा</button><button onclick="go('f12bb')">Form-12BB / वार्षिक माहिती उघडा</button></div><h3>Excel मधून डेटा परत आणा (Import)</h3><p class="mut" style="color:#d33">सूचना: फक्त याच पानावरून एक्सपोर्ट केलेली Excel फाईल निवडा. तिच्यात कोणतेही बदल (शीट्स, रकाने, ओळी, नावे) करू नका, नाहीतर माहिती नीट वाचली जाणार नाही. Import केल्यावर सध्याचा डेटा बदलला जाईल. फॉन्टची निवड Excel मध्ये जात नाही.</p><div class="bar"><input type="file" accept=".xlsx" onchange="xiPick(this)"></div><div class="mut" id="xim"></div><div class="bar" id="xia" style="display:none"><button class="pri" onclick="xiApply()">हा डेटा लागू करा (सध्याचा डेटा बदलला जाईल)</button></div><h3>डेटा पुसणे</h3><p class="mut">डेटा फक्त या संगणकाच्या ब्राउझरमध्ये सेव्ह होतो. नवीन वर्षासाठी किंवा दुसऱ्याला संगणक देताना तो पुसा. आधी बॅकअप कोड कॉपी करून ठेवा.</p><div class="bar"><button onclick="clrPay()">फक्त पगाराचे आकडे पुसा (कर्मचारी व सेटिंग्ज तसेच)</button><button onclick="clrAll()" style="border-color:#c0392b">सर्व काही पुसा (पूर्ण रिकामा फॉर्म)</button></div></div>`}
 function exp(){const t=$('#bk');t.value=JSON.stringify(S);t.select();try{document.execCommand('copy')}catch(e){}}
 function imp(){try{const d=JSON.parse($('#bk').value);if(!d.emps)throw 0;if(!confirm('सध्याचा डेटा बदलला जाईल. पुढे जायचे?'))return;S=d;load2()}catch(e){alert('कोड चुकीचा आहे.')}}
 function load2(){S.emps.forEach(e=>{while(e.rows.length<16)e.rows.push({})});S.cur=0;if(!S.dar||S.dar.length<16)S.dar=Array(16).fill(S.da||58);if(!S.hrr||S.hrr.length<16)S.hrr=Array(16).fill(S.hra||10);S.deptNames=S.deptNames||{};Object.assign(DEPTS,S.deptNames);if(!S.ch)S.ch=Array.from({length:4},()=>Array.from({length:3},()=>({})));if(!S.pg)S.pg={size:'A4',or:'landscape',m:8,sc:100};save();render()}
@@ -510,6 +560,15 @@ function rHelp(){if(!S.ack)$('#nav').innerHTML='';$('#app').innerHTML=`<div styl
 <h3>4. D.A / H.R.A दर बदलला तर</h3><p><b>D.A / H.R.A दर व फरक</b> पानावर महिन्यानुसार D.A % व H.R.A % बदला, <b>पुढे सर्वांना हाच दर</b> दाबा, मग <b>सर्व कर्मचाऱ्यांचे D.A व H.R.A दरानुसार पुन्हा काढा</b> दाबा. हे सर्व कर्मचाऱ्यांना एकदम लागू होते.</p><h3>5. फरक (Arrears)</h3><ul><li>त्याच पानावर खाली: फरक कोणत्या ओळीत भरायचा, कोणत्या महिन्यापासून कोणत्या महिन्यापर्यंत, जुना व नवीन D.A % / H.R.A % भरा आणि <b>सर्व कर्मचाऱ्यांना लागू करा</b> दाबा. फरक सर्वांचा आपोआप निघतो, प्रत्येकाचा वेगळा भरावा लागत नाही.</li></ul><h3>6. स्टेटमेंट, सारांश आणि तिमाही</h3><ul><li><b>स्टेटमेंट</b>: निवडलेल्या कर्मचार्याचे Excel सारखे स्टेटमेंट.</li><li><b>सारांश</b>: सर्वांचा तिमाहीनुसार एकूण पगार व आयकर.</li><li><b>तिमाही Q1-Q4</b>: तिमाहीची सर्व कर्मचाऱ्यांची यादी आणि challan तपशील. <b>Challan रक्कम = कापलेला आयकर</b> बटणाने रक्कम आपोआप भरता येते.</li></ul>
 <h3>7. प्रिंट आणि Excel</h3><ul><li>प्रिंटसाठी कागद, दिशा, मार्जिन व स्केल <b>सेटिंग्ज / बॅकअप</b> मधून ठरवा. प्रिंट डायलॉगमध्ये Margins ला Default ठेवा.</li><li><b>Excel (.xlsx) मध्ये एक्सपोर्ट</b> बटण स्टेटमेंट, सारांश आणि तिमाही पानावर आहे. फाईलमध्ये सर्व रकाने (फरकाचे सुद्धा) काहीही लपवल्याशिवाय येतात.</li></ul>
 <h3>8. बॅकअप आणि परत आणणे</h3><ul><li><b>सेटिंग्ज / बॅकअप</b> मध्ये <b>बॅकअप कोड तयार करा</b> दाबा, कोड कॉपी करून Notepad किंवा मेसेजमध्ये साठवा. नंतर तो पेस्ट करून <b>कोडवरून डेटा परत आणा</b> दाबल्यावर सर्व माहिती परत येते. दुसऱ्या संगणकावर नेण्यासाठीही हेच.</li><li>एक्सपोर्ट केलेली Excel फाईल <b>Excel मधून डेटा परत आणा (Import)</b> विभागात निवडूनही डेटा परत आणता येतो.</li><li>फॉन्टची निवडही त्याच ठिकाणी आहे.</li></ul>
+<h3>शालार्थमधून Detail Abstract Report (Excel) कसा डाउनलोड करायचा?</h3>
+<ol>
+ <li><b class="en">shalarth.maharashtra.gov.in</b> वर शाळेच्या <b>DDO / मुख्याध्यापक / लिपिक लॉगिन</b> ने (User ID, Password, Captcha) लॉगिन करा.</li>
+ <li>वरच्या मेनूमधून <b>Worklist → Payroll</b> (किंवा <b>Reports → Payroll</b>) मध्ये जा आणि <b>Paybill / Detail Abstract Report</b> निवडा. <i>(Shalarth 2.0 मधील काही लॉगिनमध्ये हा पर्याय Pending Bill / Bill Generation स्क्रीनवर बिल ID समोर <b>Detail Abstract Report</b> नावाने दिसतो.)</i></li>
+ <li>हवा असलेला <b>महिना (Month), वर्ष (Year), Bill Group / Bill ID</b> निवडा.</li>
+ <li>रिपोर्ट उघडल्यावर वर/खाली असलेल्या <b>Excel / Export to Excel (`.xlsx` / `.xls`)</b> बटणावर क्लिक करून फाईल सेव्ह करा.</li>
+ <li><b>महत्त्वाची टीप:</b> प्रत्येक महिन्याची फाईल सेव्ह करताना तिला महिन्याचे नाव द्या (उदा. <code>Mar_2026.xlsx</code>, <code>Apr_2026.xlsx</code> किंवा <code>मार्च_2026.xlsx</code>) — म्हणजे <b>शालार्थ Import</b> मध्ये सर्व १२ फाईल्स एकत्र निवडताच महिना आपोआप अचूक ओळखला जाईल.</li>
+ <li>डाउनलोड केलेल्या मूळ Excel मधील <b>हेडर नावे किंवा कॉलम बदलू नका</b>. (त्यात <code>(This Report need not be submitted in Treasury)</code> ही ओळ असेल तरी तीच मूळ फाईल थेट इथे चालते.)</li>
+</ol>
 <h3>हे करा</h3><ul><li>रोज किंवा आठवड्याला <b>बॅकअप कोड</b> आणि Excel एक्सपोर्ट करून पेनड्राइव्ह किंवा ईमेलमध्ये ठेवा.</li><li>स्टेटमेंट सादर करण्यापूर्वी आपोआप भरलेले आकडे (D.A, H.R.A, NPS, K.N) तुमच्या कार्यालयाच्या नियमाशी तपासा. ही प्रणाली मदतीसाठी आहे, अंतिम तपासणीची जबाबदारी वापरकर्त्याची आहे.</li><li>PAN, आधार आणि मोबाइलचे लाल संदेश दुरुस्त करा.</li><li>नवीन वर्षासाठी: आधी बॅकअप घ्या, मग <b>फक्त पगाराचे आकडे पुसा</b> दाबा आणि वर्ष बदला.</li></ul>
 <h3>हे करू नका</h3><ul><li>एक्सपोर्ट केलेल्या Excel मध्ये शीट्स, रकाने, ओळी किंवा नावे बदलू नका. बदल केल्यास परत import करताना माहिती नीट वाचली जाणार नाही. बदल पानातच करा.</li><li>गुप्त (Incognito / Private) विंडोमध्ये वापरू नका. विंडो बंद केल्यावर डेटा जातो.</li><li>बॅकअपशिवाय ब्राउझरचा “Clear browsing data / Cookies and site data” करू नका. डेटा जातो.</li><li>बॅकअप घेतल्याशिवाय <b>सर्व काही पुसा</b> किंवा <b>फक्त पगाराचे आकडे पुसा</b> दाबू नका.</li><li>दुसऱ्याच्या किंवा सार्वजनिक संगणकावर वापरू नका. वापरल्यास शेवटी सर्व काही पुसा.</li><li>दुसरा ब्राउझर किंवा संगणक वापरल्यास तिथे डेटा दिसणार नाही. तिथे बॅकअप कोड पेस्ट करा.</li><li>एकाच वेळी दोन टॅबमध्ये हे पान उघडून काम करू नका. शेवटचा टॅब आधीचे बदल पुसू शकतो.</li></ul>
 <h3>संपर्क</h3><p>यात काही बदल किंवा नवीन काही सुचवायचे असल्यास संपर्क करा: <b>सुजित पाटील (रयत सेवक) - ९३३३४१११११</b></p><h3>आणखी उपयुक्त अर्ज</h3><div class="promo"><div><span class="en" style="font-weight:800">eDost</span> <span class="en" style="color:#2f7be8;font-weight:700">(Digital Sathidar)</span> - उपयुक्त tools साठी येथे खालील लिंक वर क्लिक करा:</div><a class="pl" href="https://rayatsevaksujit.github.io/applications/" target="_blank" rel="noopener">https://rayatsevaksujit.github.io/applications/</a></div>${S.ack?'':ackHtml()}</div>`}
@@ -583,5 +642,675 @@ function arPrev2(){const el=document.getElementById('arp');if(!el)return;let a=0
 function arApply2(){if(!confirm('खालील फरक सर्व कर्मचाऱ्यांच्या '+arLab(AR.sr)+' ओळीत भरला जाईल (त्या ओळीतील आधीचा फरक बदलला जाईल). पुढे जायचे?'))return;S.emps.forEach(e=>{const[d,h]=arAmt(e),r=e.rows[AR.sr];r.daa=d||undefined;r.hraa=h||undefined;r.ar=(d||h)?true:undefined;if(e.nps)npsFill(e,AR.sr);knFill(e,AR.sr)});save();arNote('भरले: '+arLab(AR.sr)+' ओळीत, सर्व कर्मचाऱ्यांसाठी.')}
 function rAr(){const all=[...Array(16).keys()],so=(arr,k)=>arr.map(i=>`<option value="${i}" ${AR[k]==i?'selected':''}>${arLab(i)}</option>`).join(''),n=k=>`<input type="number" step="0.01" style="width:80px" value="${AR[k]}" oninput="arSet2('${k}',+this.value||0)">`;
  $('#app').innerHTML=`<h3>1. महिन्यानुसार दर (सर्व कर्मचाऱ्यांसाठी)</h3><p class="mut">दर वाढला की त्या महिन्याचा दर बदला आणि <b>पुढे सर्वांना हाच दर</b> दाबा. नंतर खालील <b>पुन्हा काढा</b> बटण दाबा. हे सर्व कर्मचाऱ्यांना एकदम लागू होते.</p><div class="sc"><table><tr><th class="l">महिना</th><th>D.A %</th><th>H.R.A %</th><th></th></tr>${REG.map(i=>`<tr><td class="m">${lab(i)}</td><td><input type="number" step="0.01" id="dr${i}" value="${S.dar[i]}" oninput="rateSet('dar',${i},this.value)"></td><td><input type="number" step="0.01" id="hr${i}" value="${S.hrr[i]}" oninput="rateSet('hrr',${i},this.value)"></td><td><button onclick="rateFwd(${i})">पुढे सर्वांना हाच दर</button></td></tr>`).join('')}</table></div><div class="bar" style="margin-top:8px"><button class="pri" onclick="recalcRates()">सर्व कर्मचाऱ्यांचे D.A व H.R.A दरानुसार पुन्हा काढा</button></div><h3>2. फरक (Arrears) - सर्व कर्मचाऱ्यांसाठी एकदम</h3><p class="mut">फरक = निवडलेल्या महिन्यांच्या Pay चा (नवीन % - जुना %). रक्कम निवडलेल्या ओळीतील D.A Arr / H.R.A Arr रकान्यात जाते.</p><div class="bar"><label>फरक भरायचा: <select onchange="arSet2('sr',+this.value)">${so(all,'sr')}</select></label><label>कोणत्या महिन्यापासून <select onchange="arSet2('f',+this.value)">${so(REG,'f')}</select></label><label>कोणत्या महिन्यापर्यंत <select onchange="arSet2('t',+this.value)">${so(REG,'t')}</select></label></div><div class="bar"><label>जुना D.A % ${n('od')}</label><label>नवीन D.A % ${n('nd')}</label><label>जुना H.R.A % ${n('oh')}</label><label>नवीन H.R.A % ${n('nh')}</label></div><div class="bar"><button class="pri" onclick="arApply2()">सर्व कर्मचाऱ्यांना लागू करा</button><span class="mut" id="arx"></span></div><div class="sc" id="arp"></div>`;arPrev2()}
-load();gate();
+
+/* ---- शालार्थ Abstract Excel Import (१ ते १२+ महिने एकत्र) ---- */
+let SH={items:[],incNgr:true,addNew:true,fillSchool:true,skipKn:true,msg:'',err:'',lastReport:null};
+const shNorm=s=>String(s==null?'':s).replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().toUpperCase();
+const shNum=v=>{if(v==null||v==='')return 0;const n=Number(String(v).replace(/,/g,'').trim());return isFinite(n)?Math.round(n):0};
+const shMonthList=()=>[...Array(16).keys()];
+const SH_MONTH_PAT=[
+ [0,/(?:^|[^a-z])mar(?:ch)?(?:[^a-z]|$)|मार्च/i],
+ [1,/(?:^|[^a-z])apr(?:il)?(?:[^a-z]|$)|एप्रिल/i],
+ [2,/(?:^|[^a-z])may(?:[^a-z]|$)|मे(?:\s|$|[_\-.])/i],
+ [4,/(?:^|[^a-z])jun(?:e)?(?:[^a-z]|$)|जून/i],
+ [5,/(?:^|[^a-z])jul(?:y)?(?:[^a-z]|$)|जुलै/i],
+ [6,/(?:^|[^a-z])aug(?:ust)?(?:[^a-z]|$)|ऑगस्ट/i],
+ [8,/(?:^|[^a-z])sep(?:t|tember)?(?:[^a-z]|$)|सप्टेंबर/i],
+ [9,/(?:^|[^a-z])oct(?:ober)?(?:[^a-z]|$)|ऑक्टोबर/i],
+ [10,/(?:^|[^a-z])nov(?:ember)?(?:[^a-z]|$)|नोव्हेंबर/i],
+ [12,/(?:^|[^a-z])dec(?:ember)?(?:[^a-z]|$)|डिसेंबर/i],
+ [13,/(?:^|[^a-z])jan(?:uary)?(?:[^a-z]|$)|जानेवारी/i],
+ [14,/(?:^|[^a-z])feb(?:ruary)?(?:[^a-z]|$)|फेब्रुवारी/i]
+];
+const SH_SUPP_PAT=[[3,/Q1.*SUPP|SUPP.*Q1/i],[7,/Q2.*SUPP|SUPP.*Q2/i],[11,/Q3.*SUPP|SUPP.*Q3/i],[15,/Q4.*SUPP|SUPP.*Q4/i]];
+function shDetectMonth(fn,usedSet){
+ const s=String(fn||'');
+ for(const [mi,re] of SH_SUPP_PAT){if(re.test(s))return mi}
+ for(const [mi,re] of SH_MONTH_PAT){if(re.test(s))return mi}
+ // Check explicit YYYY-MM or MM-YYYY pattern
+ const ym=s.match(/(?:20\d{2})[-_\s.](0[1-9]|1[0-2])|(?:^|[^0-9])(0[1-9]|1[0-2])[-_\s.](?:20\d{2})/);
+ if(ym){
+  const m=+(ym[1]||ym[2]);
+  const map={3:0,4:1,5:2,6:4,7:5,8:6,9:8,10:9,11:10,12:12,1:13,2:14};
+  if(map[m]!=null)return map[m];
+ }
+ // Fallback: next unused regular month
+ for(const mi of REG){if(!usedSet.has(mi))return mi}
+ return 0;
+}
+function shParse(buf,fileName){
+ const wb=XLSX.read(buf,{type:'array'});
+ let rows=null,hi=-1,sheetName='';
+ for(const sn of wb.SheetNames){
+  const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''});
+  const lim=Math.min(a.length,25);
+  for(let r=0;r<lim;r++){
+   const up=(a[r]||[]).map(shNorm);
+   if(up.includes('EMPLOYEE NAME')&&up.includes('BASIC PAY')){rows=a;hi=r;sheetName=sn;break}
+  }
+  if(rows)break;
+ }
+ if(!rows||hi<0)throw new Error((fileName?fileName+': ':'')+'शालार्थ हेडर (EMPLOYEE NAME आणि BASIC PAY) सापडला नाही.');
+ const hdr=rows[hi].map(shNorm);
+ const col=(...names)=>{for(const n of names){const t=shNorm(n);const j=hdr.indexOf(t);if(j>=0)return j}return -1};
+ const C={
+  name:col('EMPLOYEE NAME'),
+  sid:col('SHALARTH ID'),
+  desig:col('DESIGNATION'),
+  gpfNo:col('GPF NO'),
+  dcpsNo:col('DCPS NO'),
+  pran:col('PRAN NO'),
+  pan:col('PAN NO','PAN'),
+  aad:col('ADHAR NO','AADHAR NO','AADHAAR NO'),
+  mob:col('MOB NO','MOBILE NO','MOBILE'),
+  email:col('EMAIL ID','E-MAIL ID','EMAIL'),
+  school:col('NAME OF SCHOOL'),
+  bank:col('BANK NAME'),
+  acct:col('BANK ACCOUNT NUMBER','BANK A/C NO'),
+  ifsc:col('BANK IFSC CODE','IFSC CODE'),
+  branch:col('BRANCH NAME'),
+  payMat:col('PAY MATRIX'),
+  basic:col('BASIC PAY'),
+  basicArr:col('BASIC ARREARS'),
+  da:col('D.A','DA'),
+  daArr:col('DA ARREARS','D.A ARREARS'),
+  hra:col('HRA','H.R.A'),
+  hraArr:col('HRA ARREARS','H.R.A ARREARS'),
+  ta:col('T.A','TA'),
+  taArr:col('T.A ARREARS','TA ARREARS'),
+  npsAllow:col('NPS EMPR ALLOW'),
+  gpf:col('GPF'),
+  gpfAdv:col('GPF ADV'),
+  pt:col('PT','P.T'),
+  npsEmpr:col('NPS EMPR CONTRI'),
+  npsEmp:col('NPS EMP CONTRI'),
+  npsEmprArr:col('NPS EMPR CONTRI ARR'),
+  npsEmpArr:col('NPS EMP CONTRI ARR'),
+  npsTot:col('NPS TOTAL'),
+  it:col('INCOME TAX','INC. TAX'),
+  ngrTot:col('NGR(TOTAL DEDUCTIONS)'),
+  ngrParts:[col('CO-OP BANK'),col('NGR(LIC)'),col('NGR(SOCIETY LOAN)'),col('NGR(MISC)'),col('NGR(OTHER RECOVERY)'),col('NGR(RD)'),col('NGR(OTHER DEDUCTION)')].filter(j=>j>=0)
+ };
+ const get=(r,j)=>j>=0?r[j]:'';
+ const txt=(r,j)=>{const v=String(get(r,j)==null?'':get(r,j)).trim();return v.toUpperCase()==='NA'?'':v};
+ let schoolName='',billId='';
+ for(let r=0;r<hi;r++){
+  const t=String((rows[r]||[]).find(x=>String(x||'').trim())||'');
+  const bm=t.match(/BILL\s*ID\s*[:\-]?\s*(\d+)/i);
+  if(bm&&!billId)billId=bm[1];
+  const lines=t.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean);
+  if(!schoolName&&lines.length>=2&&!lines[1].startsWith('('))schoolName=lines[1];
+ }
+ const emps=[];
+ const tot={pay:0,da:0,daa:0,hra:0,hraa:0,ta:0,nps_a:0,gross:0,pf:0,pt:0,n14:0,n10:0,oth:0,it:0};
+ for(let r=hi+1;r<rows.length;r++){
+  const row=rows[r]||[];
+  if(row.map(shNorm).join(' ').includes('GRAND TOTAL'))break;
+  const name=String(get(row,C.name)||'').replace(/\s+/g,' ').trim();
+  if(!name)continue;
+  if(!schoolName&&C.school>=0){const s=txt(row,C.school);if(s)schoolName=s}
+  const pan=txt(row,C.pan).replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  const aad=txt(row,C.aad).replace(/\D/g,'').slice(0,12);
+  const mob=txt(row,C.mob).replace(/\D/g,'').slice(0,10);
+  const desig=txt(row,C.desig);
+  const pran=txt(row,C.pran);
+  const gpfNo=txt(row,C.gpfNo);
+  const dcpsNo=txt(row,C.dcpsNo);
+  const pay=shNum(get(row,C.basic))+shNum(get(row,C.basicArr));
+  const da=shNum(get(row,C.da));
+  const daa=shNum(get(row,C.daArr));
+  const hra=shNum(get(row,C.hra));
+  const hraa=shNum(get(row,C.hraArr));
+  const ta=shNum(get(row,C.ta))+shNum(get(row,C.taArr));
+  const nps_a=shNum(get(row,C.npsAllow));
+  const pf=shNum(get(row,C.gpf))+shNum(get(row,C.gpfAdv));
+  const pt=shNum(get(row,C.pt));
+  const n14=shNum(get(row,C.npsEmpr))+shNum(get(row,C.npsEmprArr));
+  const n10=shNum(get(row,C.npsEmp))+shNum(get(row,C.npsEmpArr));
+  const it=shNum(get(row,C.it));
+  let oth=C.ngrTot>=0?shNum(get(row,C.ngrTot)):0;
+  if(!oth&&C.ngrParts.length)oth=C.ngrParts.reduce((a,j)=>a+shNum(get(row,j)),0);
+  const gross=pay+da+daa+nps_a+hra+hraa+ta;
+  const isNps=!!(pran||nps_a>0||n14>0||n10>0||shNum(get(row,C.npsTot))>0);
+  const item={
+   n:name,d:desig,pan,aad,mob,nps:isNps,
+   sid:txt(row,C.sid),email:txt(row,C.email),
+   bank:txt(row,C.bank),acct:txt(row,C.acct).replace(/\s+/g,''),ifsc:txt(row,C.ifsc).toUpperCase(),branch:txt(row,C.branch),
+   payMat:txt(row,C.payMat),gpfNo:gpfNo==='NA-'?'':gpfNo,dcpsNo,pran,
+   pay,da,daa,nps_a,hra,hraa,ta,pf,pt,n14,n10,oth,it,gross
+  };
+  Object.keys(tot).forEach(k=>tot[k]+=item[k]||0);
+  emps.push(item);
+ }
+ if(!emps.length)throw new Error((fileName?fileName+': ':'')+'एकाही कर्मचाऱ्याची ओळ सापडली नाही.');
+ return {fileName:fileName||'Excel',billId,schoolName,sheetName,emps,tot};
+}
+function shMatchIdx(item){
+ if(item.pan){const j=S.emps.findIndex(e=>String(e.pan||'').trim().toUpperCase()===item.pan);if(j>=0)return j}
+ const key=nm(item.n);
+ return S.emps.findIndex(e=>nm(e.n)===key);
+}
+function shReadFile(f){
+ return new Promise((res,rej)=>{
+  const rd=new FileReader();
+  rd.onload=()=>{try{res(shParse(rd.result,f.name))}catch(e){rej(e)}};
+  rd.onerror=()=>rej(new Error(f.name+' वाचता आली नाही.'));
+  rd.readAsArrayBuffer(f);
+ });
+}
+async function shPick(inp,append){
+ const files=Array.from(inp.files||[]);if(!files.length)return;
+ SH.err='';SH.msg='';SH.lastReport=null;
+ if(typeof XLSX==='undefined'){SH.err='Excel लायब्ररी लोड झाली नाही. इंटरनेट तपासा.';render();return}
+ const parsed=[],errs=[];
+ for(const f of files){
+  try{parsed.push(await shReadFile(f))}catch(e){errs.push(e.message||f.name)}
+ }
+ // Sort by Bill ID if all have numeric Bill IDs, else by filename
+ parsed.sort((a,b)=>{
+  if(a.billId&&b.billId&&a.billId!==b.billId)return a.billId.localeCompare(b.billId,undefined,{numeric:true});
+  return a.fileName.localeCompare(b.fileName,undefined,{numeric:true});
+ });
+ const base=append?SH.items.slice():[];
+ const used=new Set(base.map(x=>x.mi));
+ parsed.forEach(p=>{
+  const mi=shDetectMonth(p.fileName,used);
+  used.add(mi);
+  base.push({mi,data:p});
+ });
+ SH.items=base;
+ if(errs.length)SH.err='काही फाईल्स वाचता आल्या नाहीत: '+errs.join(' | ');
+ if(parsed.length)SH.msg='तयार: '+parsed.length+' फाईल वाचल्या (एकूण यादीत '+SH.items.length+' महिने). खालील महिन्यांची खात्री करून लागू करा.';
+ inp.value='';
+ render();
+}
+function shSetMi(idx,mi){if(SH.items[idx]){SH.items[idx].mi=+mi;render()}}
+function shRmItem(idx){SH.items.splice(idx,1);render()}
+function shClearQueue(){SH.items=[];SH.msg='';SH.err='';render()}
+function shApplyAll(){
+ if(!SH.items.length)return;
+ const mis=SH.items.map(x=>x.mi);
+ if(new Set(mis).size!==mis.length){
+  if(!confirm('दोन फाईल्सना एकच महिना निवडला आहे. तरीही पुढे जायचे? (शेवटची फाईल त्या महिन्यावर बसेल)'))return;
+ }
+ if(S.emps.length===1&&!nm(S.emps[0].n)&&!(S.emps[0].rows||[]).some(r=>Object.values(r||{}).some(v=>v!==''&&v!=null))){S.emps=[]}
+ let added=0,updatedSet=new Set();const monthLogs=[];
+ const ordered=SH.items.slice().sort((a,b)=>a.mi-b.mi);
+ ordered.forEach(({mi,data})=>{
+  const seen=new Set();
+  data.emps.forEach(item=>{
+   let j=shMatchIdx(item);
+   if(j<0){
+    if(!SH.addNew)return;
+    const ne=newEmp(item.n,item.d);
+    ne.pan=item.pan;ne.aad=item.aad;ne.mob=item.mob;if(item.nps)ne.nps=true;
+    ne.bb={email:item.email||'',bank:item.bank||'',acct:item.acct||'',ifsc:item.ifsc||'',branch:item.branch||'',payMat:item.payMat||'',gpfNo:item.gpfNo||'',dcpsNo:item.dcpsNo||'',pran:item.pran||'',sid:item.sid||''};
+    S.emps.push(ne);j=S.emps.length-1;added++;
+   }else{
+    const e=S.emps[j];
+    if(!e.d&&item.d)e.d=item.d;
+    if(!e.pan&&item.pan)e.pan=item.pan;
+    if(!e.aad&&item.aad)e.aad=item.aad;
+    if(!e.mob&&item.mob)e.mob=item.mob;
+    if(item.nps)e.nps=true;
+    e.bb=e.bb||{};
+    ['email','bank','acct','ifsc','branch','payMat','gpfNo','dcpsNo','pran','sid'].forEach(k=>{if(!e.bb[k]&&item[k])e.bb[k]=item[k]});
+    updatedSet.add(j);
+   }
+   seen.add(j);
+   const r=S.emps[j].rows[mi]||{};
+   const setV=(k,v)=>{if(v)r[k]=v;else delete r[k]};
+   setV('pay',item.pay);setV('da',item.da);setV('daa',item.daa);setV('nps',item.nps_a);
+   setV('hra',item.hra);setV('hraa',item.hraa);setV('ta',item.ta);
+   setV('pf',item.pf);setV('pt',item.pt);setV('n14',item.n14);setV('n10',item.n10);setV('it',item.it);
+   if(SH.incNgr)setV('oth',item.oth);else delete r.oth;
+   if(SH.skipKn)delete r.kn;
+   if(item.daa||item.hraa)r.ar=true;else delete r.ar;
+   S.emps[j].rows[mi]=r;
+  });
+  if(SH.fillSchool&&!String(S.school||'').trim()&&data.schoolName)S.school=data.schoolName;
+  const miss=S.emps.filter((e,j)=>nm(e.n)&&!seen.has(j)).map(e=>e.n);
+  monthLogs.push({m:arLab(mi),cnt:data.emps.length,gross:data.tot.gross,oth:SH.incNgr?data.tot.oth:0,miss});
+ });
+ if(!S.emps.length)S.emps.push(newEmp());
+ if(S.cur>=S.emps.length)S.cur=0;
+ const nMonths=SH.items.length;
+ SH.lastReport={nMonths,added,updated:updatedSet.size,monthLogs};
+ SH.items=[];
+ SH.msg='✅ '+nMonths+' महिन्यांचा शालार्थ डेटा यशस्वीरित्या भरला! (एकूण कर्मचारी: '+S.emps.length+', नवीन: '+added+')';
+ save();render();
+ showToast(nMonths+' महिन्यांचा डेटा भरला!');
+}
+function rShImp(){
+ const mOpts=mi=>shMonthList().map(i=>`<option value="${i}" ${mi==i?'selected':''}>${arLab(i)}</option>`).join('');
+ let body='';
+ if(SH.items.length){
+  const dupCount={};SH.items.forEach(x=>dupCount[x.mi]=(dupCount[x.mi]||0)+1);
+  const hasDup=Object.values(dupCount).some(c=>c>1);
+  let sumG=0,sumO=0;
+  const qRows=SH.items.map((x,idx)=>{
+   sumG+=x.data.tot.gross;sumO+=x.data.tot.oth;
+   const dup=dupCount[x.mi]>1;
+   return `<tr style="${dup?'background:#fef2f2':''}"><td>${idx+1}</td><td class="l">${esc(x.data.fileName)}</td><td class="en">${esc(x.data.billId||'-')}</td><td><select onchange="shSetMi(${idx},this.value)">${mOpts(x.mi)}</select>${dup?' <b style="color:#dc2626">⚠ डुप्लिकेट</b>':''}</td><td>${x.data.emps.length}</td><td>${fmt(x.data.tot.gross)}</td><td>${SH.incNgr?fmt(x.data.tot.oth):'-'}</td><td><button onclick="shRmItem(${idx})">✕</button></td></tr>`;
+  }).join('');
+  let singlePrev='';
+  if(SH.items.length===1){
+   const d=SH.items[0].data,matched=new Set();let nNew=0,nUpd=0;
+   const sr=d.emps.map((it,i)=>{
+    const j=shMatchIdx(it),isNew=j<0;if(isNew)nNew++;else{nUpd++;matched.add(j)}
+    return `<tr><td>${i+1}</td><td class="l">${esc(it.n)}</td><td class="en">${esc(it.pan)}</td><td>${isNew?'<b style="color:#15803d">नवीन</b>':'<span style="color:#1d4ed8">अपडेट</span>'}</td><td>${fmt(it.pay)}</td><td>${fmt(it.da)}</td><td>${fmt(it.daa)}</td><td>${fmt(it.gross)}</td><td>${fmt(it.pf)}</td><td>${fmt(it.pt)}</td><td>${fmt(it.n14)}</td><td>${fmt(it.n10)}</td><td>${SH.incNgr?fmt(it.oth):'-'}</td></tr>`;
+   }).join('');
+   const missing=S.emps.filter((e,j)=>nm(e.n)&&!matched.has(j)).map(e=>e.n);
+   singlePrev=(missing.length?`<div class="sh-warn"><b>⚠ या बिलात नसलेले कर्मचारी (${missing.length}):</b> ${missing.map(esc).join(', ')}</div>`:'')+`<div class="sc" style="margin-top:8px"><table><tr><th>अ.क्र.</th><th class="l">नाव</th><th>PAN</th><th>स्थिती</th><th>Pay</th><th>D.A</th><th>DA Arr</th><th>Gross</th><th>GPF</th><th>P.T</th><th>NPS 14%</th><th>NPS 10%</th><th>Other (NGR)</th></tr>${sr}</table></div>`;
+  }
+  body=`${hasDup?'<div class="sh-warn">⚠ एकापेक्षा जास्त फाईल्सना एकच महिना निवडला आहे. लागू करण्यापूर्वी योग्य महिना निवडा.</div>':''}
+  <div class="bar"><button class="pri" onclick="shApplyAll()">✅ सर्व ${SH.items.length} महिन्यांचा डेटा एकत्र लागू करा</button><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card)"><span>➕ आणखी फाईल्स जोडा</span><input type="file" accept=".xlsx,.xls" multiple style="display:none" onchange="shPick(this,true)"></label><button onclick="shClearQueue()">यादी रिकामी करा</button></div>
+  <div class="sc"><table><tr><th>अ.क्र.</th><th class="l">फाईलचे नाव</th><th>Bill ID</th><th>कोणता महिना?</th><th>कर्मचारी</th><th>Gross Pay</th><th>Other (NGR)</th><th></th></tr>${qRows}<tr class="tt"><td></td><td class="l">एकूण (${SH.items.length} महिने)</td><td></td><td></td><td></td><td>${fmt(sumG)}</td><td>${SH.incNgr?fmt(sumO):'-'}</td><td></td></tr></table></div>${singlePrev}`;
+ }
+ let repHtml='';
+ if(SH.lastReport){
+  const r=SH.lastReport;
+  repHtml=`<div class="sh-ok"><b>झाल्याची नोंद:</b> ${r.nMonths} महिने लागू केले | नवीन कर्मचारी: ${r.added} | अद्ययावत: ${r.updated}<div class="sc" style="margin-top:6px"><table><tr><th>महिना</th><th>कर्मचारी</th><th>Gross</th><th>Other (NGR)</th><th class="l">या महिन्यात नसलेले / कमी झालेले</th></tr>${r.monthLogs.map(m=>`<tr><td><b>${m.m}</b></td><td>${m.cnt}</td><td>${fmt(m.gross)}</td><td>${fmt(m.oth)}</td><td class="l">${m.miss.length?m.miss.map(esc).join(', '):'—'}</td></tr>`).join('')}</table></div></div><div class="bar"><button class="pri" onclick="go('ent')">पगार एन्ट्री (कपात भरण्यासाठी) →</button><button onclick="go('f12bb')">Form-12BB / वार्षिक माहिती पहा →</button></div>`;
+ }
+ $('#app').innerHTML=`<h3>शालार्थ पगार शीट Import (१ ते १२ महिने एकत्र अपलोड)</h3>
+ <details style="margin:6px 0 10px;padding:8px 10px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;color:#1e3a8a">
+  <summary style="cursor:pointer;font-weight:700">📥 शालार्थमधून Detail Abstract Report (Excel) कसा डाउनलोड करायचा? (इथे क्लिक करा)</summary>
+  <ol style="margin:8px 0 4px;padding-left:20px;font-size:13.5px;line-height:1.55">
+   <li><b class="en">shalarth.maharashtra.gov.in</b> वर शाळेच्या <b>DDO / मुख्याध्यापक / लिपिक लॉगिन</b> ने लॉगिन करा.</li>
+   <li><b>Worklist → Payroll</b> (किंवा <b>Reports → Payroll</b>) मध्ये जाऊन संबंधित <b>महिना, वर्ष व Bill Group / Bill ID</b> निवडा आणि <b>Detail Abstract Report</b> उघडा. <i>(काही DDO लॉगिनमध्ये हा पर्याय Bill Generation / Pending Bill स्क्रीनवर बिल ID समोर दिसतो.)</i></li>
+   <li><b>Export to Excel / Excel</b> बटणावर क्लिक करून `.xlsx` किंवा `.xls` फाईल सेव्ह करा.</li>
+   <li>प्रत्येक फाईलला <b>महिन्याचे नाव</b> देऊन सेव्ह करा (उदा. <code>Mar_2026.xlsx</code>, <code>Apr_2026.xlsx</code>, ..., <code>Feb_2027.xlsx</code> किंवा <code>मार्च.xlsx</code>) — म्हणजे एकत्र अपलोड करताच महिना आपोआप ओळखला जाईल.</li>
+   <li>मूळ शालार्थ Excel मध्ये कोणताही बदल करू नका; तशीच खालील बटनातून निवडा! <i>(वैयक्तिक कर्मचाऱ्यांना त्यांच्या Employee Corner मध्ये Pay Slip दिसते — संपूर्ण शाळेचा Abstract Report फक्त DDO/कार्यालयीन लॉगिनमधूनच निघतो.)</i></li>
+  </ol>
+ </details>
+ <p class="mut">तुम्ही <b>एकाच वेळी १ ते १२ ही महिन्यांच्या</b> शालार्थ Abstract Report Excel (.xlsx / .xls) फाईल्स निवडू शकता. फाईलच्या नावावरून महिना आपोआप ओळखला जातो (बदलायचा असल्यास तक्त्यात बदला). पगार, D.A, HRA, T.A, GPF, P.T, NPS व बँक तपशील आपोआप भरले जातात — त्यानंतर <b>पगार एन्ट्री</b> मध्ये फक्त राहिलेल्या कपाती भरा. <b>इतर महिन्यांचा डेटा सुरक्षित राहतो.</b></p>
+ <div style="margin:6px 0 10px;display:flex;flex-direction:column;gap:5px;font-size:14px">
+  <label><input type="checkbox" style="width:auto" ${SH.incNgr?'checked':''} onchange="SH.incNgr=this.checked;render()"> <b>NGR (Non-Govt कपात)</b> थेट <b>Other</b> कॉलममध्ये भरा <i>(अनचेक केल्यास Other रिकामा राहील — तुम्ही फक्त कपात स्वतः भराल)</i></label>
+  <label><input type="checkbox" style="width:auto" ${SH.skipKn?'checked':''} onchange="SH.skipKn=this.checked"> <b>K.N</b> 0 ठेवा (तपासणीनंतर स्वतः विभाजन करण्यासाठी)</label>
+  <label><input type="checkbox" style="width:auto" ${SH.addNew?'checked':''} onchange="SH.addNew=this.checked"> यादीत नसलेले नवीन कर्मचारी आपोआप जोडा (नाव, पदनाम, PAN, आधार, मोबाईल, बँक तपशील, NPS)</label>
+  <label><input type="checkbox" style="width:auto" ${SH.fillSchool?'checked':''} onchange="SH.fillSchool=this.checked"> शाळेचे नाव रिकामे असल्यास आपोआप भरा</label>
+ </div>
+ <div class="bar"><label><b>शालार्थ Excel निवडा (एकापेक्षा जास्त चालतात):</b> <input type="file" accept=".xlsx,.xls" multiple onchange="shPick(this,false)"></label></div>
+ ${SH.err?`<div class="sh-warn">⚠ ${esc(SH.err)}</div>`:''}
+ ${SH.msg?`<div style="margin:6px 0;color:#15803d;font-weight:bold;font-size:14px">${esc(SH.msg)}</div>`:''}
+ ${body}${repHtml}`;
+}
+
+/* ---- Form-12BB (Basic & Investments) + Calculation Sheet ---- */
+let BB_VIEW='both',BB_BLANK=false;
+const bbOf=e=>{e.bb=e.bb||{};return e.bb};
+function bbSet(k,v){const b=bbOf(cur());b[k]=v;save()}
+const BB_MAP=[[0,'March Paid In April'],[1,'April Paid in May'],[2,'May Paid in June'],[4,'June Paid in July'],[5,'July Paid in Aug'],[6,'Aug Paid in Sept.'],[8,'Sept. Paid in Oct'],[9,'Oct. Paid In Nov'],[10,'Nov. Paid in dec'],[12,'Dec. Paid in Jan.'],[13,'Jan. Paid In Feb.'],[14,'Feb. Paid in March']];
+const bbV=(val)=>BB_BLANK?'':(val?esc(val):'');
+const bbN=(val)=>BB_BLANK?'':(val?fmt(+val):'');
+function bb80cTot(b){return Math.min(150000,['c1','c2','c3','c4','c5','c6','c7','c8','c9'].reduce((a,k)=>a+(+b[k]||0),0))}
+function bbBasicHtml(e){
+ const b=bbOf(e),fyTxt=(S.yr+1)+'-'+String(S.yr+2).slice(-2);
+ const tr=(sno,lbl,key,isNum)=>`<tr><td style="text-align:center">${sno}</td><td colspan="2">${lbl}</td><td style="text-align:${isNum?'right':'left'}">${key?(isNum?bbN(b[key]):bbV(b[key])):''}</td></tr>`;
+ return `<div class="bb-wrap"><div style="text-align:center;font-weight:800;font-size:15px">इनकम टॅक्स रिटर्न भरणेसाठी लागणारी माहिती</div><div style="text-align:center;font-weight:700;font-size:13px">Income Tax Form-12BB (See rule 26C)</div><div style="text-align:center;font-weight:600;margin-bottom:6px">Employee's Income Tax Declaration Form for the Financial Year ${fyTxt}</div>
+ <table>
+  <tr><td style="width:27%"><b>Full Name (पूर्ण नाव) :</b></td><td style="width:31%"><b>${esc(e.n)}</b></td><td style="width:17%"><b>PAN No :</b></td><td class="en" style="width:25%"><b>${esc(e.pan)}</b></td></tr>
+  <tr><td><b>वडिलांचे नाव :</b></td><td>${esc(b.fname||'')}</td><td><b>जन्म तारीख :</b></td><td class="en">${esc(b.dob||'')}</td></tr>
+  <tr><td><b>घराचा पत्ता :</b></td><td>${esc(b.addr||'')}</td><td><b>आधार नंबर :</b></td><td class="en">${esc(e.aad||'')}</td></tr>
+  <tr><td><b>नोकरीचा पत्ता :</b></td><td>${esc(S.school||'')}</td><td><b>मोबाइल नंबर :</b></td><td class="en">${esc(e.mob||'')}</td></tr>
+  <tr><td><b>बँकेचे नाव</b></td><td>${esc(b.bank||'')}</td><td><b>e-Mail ID</b></td><td class="en">${esc(b.email||'')}</td></tr>
+  <tr><td><b>बँक खाते क्रमांक (पूर्ण अंकी)</b></td><td class="en">${esc(b.acct||'')}</td><td><b>बँक IFSC Code</b></td><td class="en">${esc(b.ifsc||'')}</td></tr>
+  <tr class="sec"><td colspan="4" style="text-align:center">सर्व प्रकारचे उत्पन्न जाहीर करणे अनिवार्य आहे</td></tr>
+  <tr class="hdr"><th style="width:8%">S. No.</th><th colspan="2">DESCRIPTION</th><th>Proposed Investment</th></tr>
+  <tr class="sec"><td style="text-align:center">A</td><td colspan="2">पगाराव्यतिरिक्त इतर इनकम</td><td></td></tr>
+  ${tr('','- रयत बँकेतील ठेवीवरील व्याज','a1',true)}
+  ${tr('','- सर्व सेविंग खात्यावरील व्याज','a2',true)}
+  ${tr('','- F.D. वरील व्याज','a3',true)}
+  ${tr('','- इतर इनकम','a4',true)}
+  <tr class="sec"><td style="text-align:center">B</td><td colspan="2">DETAIL OF HOUSE PROPERTY FOR CLAIMING REBATE UNDER SECTION 24 OF THE I.T ACT :</td><td></td></tr>
+  ${tr('','Address of house property :','b_addr',false)}
+  ${tr('','स्वतः राहण्यासाठी वापरता : (Yes / No)','b_self',false)}
+  ${tr('','एकापेक्षा जास्त घरे असल्यास व भाड्याने दिले असल्यास वार्षिक भाडे','b_rent',true)}
+  <tr><td></td><td><b>घरबांधणी कर्जाची माहिती</b></td><td></td><td></td></tr>
+  ${tr('','गृहबांधणी कर्जावरील वार्षिक मुद्दल','b_prin',true)}
+  ${tr('','गृहबांधणी कर्जावरील वार्षिक व्याज','b_int',true)}
+  ${tr('','कर्जाच्या बँकेचे नाव','b_bank',false)}
+  ${tr('','बँक खाते क्रमांक','b_acct',false)}
+  ${tr('','बँक IFSC Code','b_ifsc',false)}
+  <tr class="sec"><td style="text-align:center">C</td><td colspan="2">INVESTMENTS U/S 80C, 80CCC, 80CCD</td><td></td></tr>
+  ${tr(1,'Public Provident Fund (PPF)','c1',true)}
+  ${tr(2,'Contribution to Certain Pension Funds','c2',true)}
+  ${tr(3,'Housing Loan Principal Repayment (गृहबांधणी कर्जावरील मुद्दल)','c3',true)}
+  ${tr(4,'Insurance Premium (LIC वार्षिक हप्ता)','c4',true)}
+  ${tr(5,'Tax Saving Term Deposit with Schedule Bank','c5',true)}
+  ${tr(6,'National Saving Scheme / Certificate (NSC)','c6',true)}
+  ${tr(7,'Tax Saving Mutual Fund','c7',true)}
+  ${tr(8,'Children Tuition Fees','c8',true)}
+  ${tr(9,'Others, (Please specify if any)','c9',true)}
+  <tr><td></td><td colspan="2"><b>Total Investments U/S 80C - limited to Rs 1,50,000/- only</b></td><td style="text-align:right"><b>${BB_BLANK?'':fmt(bb80cTot(b))}</b></td></tr>
+  <tr class="sec"><td style="text-align:center">D</td><td colspan="2">OTHER PERMITTED DEDUCTIONS</td><td></td></tr>
+  ${tr(1,'80E Education Loan Interest','d1',true)}
+  ${tr(2,'80D - Medical Insurance Premium (Max Rs. 25,000 / Rs. 30,000 Sr. Citizen)','d2',true)}
+  ${tr(3,'80G - Donations (TDS साठी वजावट नाही; ITR मध्ये घ्यावी)','d3',true)}
+  ${tr(4,'Others - (Please specify if any) इतर कपाती','d4',true)}
+  <tr><td colspan="4" style="font-size:10.5px">मी प्रतिज्ञापूर्वक कथन करतो कि वरील दिलेल्या सर्व गुंतवणुकी बरोबर आहेत सोबत सर्व गुंतवणुकीच्या पावत्या जोडत आहे यामध्ये काही चूक असल्यास व माहिती खोटी असल्यास मी स्वतः जबाबदार राहीन.</td></tr>
+  <tr><td colspan="4" style="font-size:9.5px">सूचना: 1) ज्या व्यक्तीचे वार्षिक उत्पन्न वजावटीच्या अगोदरचे रु. 2,50,000/- च्या वर आहे त्यांना Income Tax Return भरणे बंधनकारक आहे. 2) वरील सर्व माहिती आयकर खात्याला कळवली जात असल्याने ती अचूक आहे याची पडताळणी करावी. 3) सर्व माहिती पेनने लिहून द्यावी.</td></tr>
+  <tr><td colspan="4" style="text-align:right;height:44px;vertical-align:bottom"><b>Signature with date &nbsp; (${esc(e.n)})</b></td></tr>
+ </table></div>`;
+}
+function bbCalcHtml(e){
+ const b=bbOf(e),fyTxt=(S.yr+1)+'-'+String(S.yr+2).slice(-2);
+ const t={pay:0,da:0,daa:0,nps:0,hra:0,ta:0,g:0,pf:0,pt:0,kn:0,oth:0,n14:0,n10:0,it:0};
+ let hraArrTot=0,daArrSupp=0;
+ [3,7,11,15].forEach(si=>{const r=e.rows[si]||{};hraArrTot+=(+r.hraa||0);daArrSupp+=(+r.daa||0)});
+ REG.forEach(ri=>{const r=e.rows[ri]||{};hraArrTot+=(+r.hraa||0)});
+ const fz=v=>v?fmt(v):'';
+ const body=BB_MAP.map(([ri,ml],idx)=>{
+  const r=e.rows[ri]||{};
+  const pay=+r.pay||0,da=+r.da||0,daa=+r.daa||0,nps=+r.nps||0,hra=+r.hra||0,ta=+r.ta||0,g=pay+da+daa+nps+hra+ta;
+  const pf=+r.pf||0,pt=+r.pt||0,kn=+r.kn||0,oth=+r.oth||0,n14=+r.n14||0,n10=+r.n10||0,it=+r.it||0;
+  t.pay+=pay;t.da+=da;t.daa+=daa;t.nps+=nps;t.hra+=hra;t.ta+=ta;t.g+=g;t.pf+=pf;t.pt+=pt;t.kn+=kn;t.oth+=oth;t.n14+=n14;t.n10+=n10;t.it+=it;
+  return `<tr><td>${idx+1}</td><td style="text-align:left">${ml}</td><td class="num">${fz(pay)}</td><td class="num">${fz(da)}</td><td class="num">${fz(daa)}</td><td class="num">${fz(nps)}</td><td class="num">${fz(hra)}</td><td class="num">${fz(ta)}</td><td class="num"><b>${g?fmt(g):''}</b></td><td class="num">${fz(pf)}</td><td class="num">${fz(pt)}</td><td></td><td></td><td class="num">${fz(kn)}</td><td></td><td class="num">${fz(n14)}</td><td class="num">${fz(n10)}</td><td></td><td></td><td></td><td class="num">${fz(it)}</td><td class="num" style="background:#f8fafc">${fz(oth)}</td></tr>`;
+ }).join('');
+ const fG=daArrSupp+hraArrTot;
+ t.daa+=daArrSupp;t.hra+=hraArrTot;t.g+=fG;
+ const fRow=`<tr><td>13</td><td style="text-align:left">फरक ${hraArrTot?'(HRA Arr)':''}</td><td></td><td></td><td class="num">${fz(daArrSupp)}</td><td></td><td class="num">${fz(hraArrTot)}</td><td></td><td class="num"><b>${fG?fmt(fG):''}</b></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+ return `<div class="bb-wrap"><div style="text-align:center;font-weight:800;font-size:14px">${esc(S.school||'')}</div><div class="hdr" style="text-align:center;border:1px solid #333;padding:3px;font-size:13px">आर्थिक वर्ष :- सन ${fyTxt}</div>
+ <table class="bb-calc-tbl">
+  <tr><td colspan="2"><b>Full Name</b></td><td colspan="6"><b>${esc(e.n)}</b></td><td class="yell"><b>वेतन श्रेणी</b></td><td colspan="6">${esc(b.payMat||'')}</td><td colspan="2"><b>ग्रेड पे</b></td><td colspan="5">${esc(b.gp||'')}</td></tr>
+  <tr><td colspan="2"><b>PAN No</b></td><td colspan="6" class="en"><b>${esc(e.pan)}</b></td><td class="yell"><b>कालावधी</b></td><td colspan="7" class="en"><b>MARCH ${S.yr+1} TO FEB. ${S.yr+2}</b></td><td colspan="6" class="en">${esc(b.gpfNo||(b.pran?'PRAN: '+b.pran:''))}</td></tr>
+  <tr><td colspan="2"><b>पद</b></td><td colspan="20"><b>${esc(e.d||'')}</b></td></tr>
+  <tr class="hdr"><th></th><th colspan="8">पगार तपशील</th><th colspan="12">फक्त पगारातून होणारी कपात</th><th>संदर्भासाठी</th></tr>
+  <tr class="sec"><th>Sr</th><th>महिना (पेड इन)</th><th>मूळ पगार</th><th>महागाई भत्ता</th><th>महागाई भत्ता फरक</th><th>एन.पी.एस. अल्लोंस</th><th>घरभाडे भत्ता</th><th>वाहन भत्ता</th><th class="yell">एकूण</th><th>भविष्य निर्वाह</th><th>व्यवसाय कर</th><th>गट विमा</th><th>पगारातून विमा</th><th colspan="2">संस्था देणगी</th><th>एन.पी.एस. Govt.</th><th>एन.पी.एस. सेवक</th><th>H.Loan Int.</th><th>Corona Nidhi</th><th>H.Loan Prin.</th><th class="yell">आयकर</th><th>इतर / NGR</th></tr>
+  <tr class="sec"><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th class="yell">9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>कर्मवीर निधी</th><th>कृ. निधी 14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th class="yell">20</th><th>(तपासावी)</th></tr>
+  ${body}${fRow}
+  <tr class="sec"><td colspan="2"><b>एकूण</b></td><td class="num"><b>${fmt(t.pay)}</b></td><td class="num"><b>${fmt(t.da)}</b></td><td class="num"><b>${fmt(t.daa)}</b></td><td class="num"><b>${fmt(t.nps)}</b></td><td class="num"><b>${fmt(t.hra)}</b></td><td class="num"><b>${fmt(t.ta)}</b></td><td class="num yell"><b>${fmt(t.g)}</b></td><td class="num"><b>${fmt(t.pf)}</b></td><td class="num"><b>${fmt(t.pt)}</b></td><td></td><td></td><td class="num"><b>${fmt(t.kn)}</b></td><td></td><td class="num"><b>${fmt(t.n14)}</b></td><td class="num"><b>${fmt(t.n10)}</b></td><td></td><td></td><td></td><td class="num yell"><b>${fmt(t.it)}</b></td><td class="num"><b>${fmt(t.oth)}</b></td></tr>
+ </table><div style="font-size:9.5px;margin-top:4px;color:#333">टीप: मूळ <b>कर्मवीर निधी</b> व <b>कृ. निधी 14</b> कॉलम तसेच ठेवले आहेत. शालार्थमधील सर्व Non-Government कपात (NGR) शेवटच्या स्वतंत्र <b>इतर / NGR (तपासावी)</b> कॉलममध्ये दाखवली आहे.</div></div>`;
+}
+function prn12bb(all){
+ const pr=$('#prn');
+ const list=all?S.emps:[cur()];
+ const parts=[];
+ list.forEach(e=>{
+  if(BB_VIEW==='basic'||BB_VIEW==='both')parts.push(bbBasicHtml(e));
+  if(BB_VIEW==='calc'||BB_VIEW==='both')parts.push(bbCalcHtml(e));
+ });
+ pr.innerHTML=parts.map((h,i)=>i?`<div class="bb-pb">${h}</div>`:h).join('');
+ const oldPg=document.getElementById('pgs'),prevCss=oldPg?oldPg.textContent:'';
+ if(oldPg)oldPg.textContent='@page{size:A4 '+(BB_VIEW==='basic'?'portrait':'landscape')+';margin:6mm}';
+ document.body.classList.add('prn-12bb');
+ setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('prn-12bb');pr.innerHTML='';if(oldPg)oldPg.textContent=prevCss},300)},80);
+}
+function bbBuildSheetData(e){
+ const b=bbOf(e),fyTxt=(S.yr+1)+'-'+String(S.yr+2).slice(-2);
+ const basicAoa=[
+  ['इनकम टॅक्स रिटर्न भरणेसाठी लागणारी माहिती'],
+  ['Income Tax Form-12BB (See rule 26C)'],
+  ["Employee's Income Tax Declaration Form for the Financial Year "+fyTxt],
+  ['Full Name(पूर्ण नाव) :',e.n,'PAN No :',e.pan],
+  ['वडिलांचे नाव :',b.fname||'','जन्म तारीख :',b.dob||''],
+  ['घराचा पत्ता :',b.addr||'','आधार नंबर :',e.aad||''],
+  ['नोकरीचा पत्ता :',S.school||'','मोबाइल नंबर :',e.mob||''],
+  ['बँकेचे नाव',b.bank||'','e-Mail ID',b.email||''],
+  ['बँक खाते क्रमांक: पूर्ण अंकी खाते क्रमांक देणे बंधनकारक',b.acct||'','बँक IFSC Code',b.ifsc||''],
+  ['सर्व प्रकारचे उत्पन्न जाहीर करणे अनिवार्य आहे'],
+  ['S. No.','DESCRIPTION','','Proposed Investment'],
+  ['A','पगाराव्यतिरिक्त इतर इनकम','',''],
+  ['','  - रयत बँकेतील ठेवीवरील व्याज','',BB_BLANK?'':(b.a1||'')],
+  ['','  - सर्व सेविंग खात्यावरील व्याज','',BB_BLANK?'':(b.a2||'')],
+  ['','  - F.D. वरील व्याज','',BB_BLANK?'':(b.a3||'')],
+  ['','  - इतर इनकम','',BB_BLANK?'':(b.a4||'')],
+  ['B','DETAIL OF HOUSE PROPERTY FOR CLAIMING REBATE UNDER SECTION 24 OF THE I.T ACT :','',''],
+  ['','Address of house property :','',BB_BLANK?'':(b.b_addr||'')],
+  ['','स्वतः राहण्यासाठी वापरता : (Yes /No)','',BB_BLANK?'':(b.b_self||'')],
+  ['','एकापेक्षा जास्त घरे असल्यास वार्षिक भाडे','',BB_BLANK?'':(b.b_rent||'')],
+  ['','घरबांधणी कर्जाची माहिती','',''],
+  ['','गृहबांधणी कर्जावरील वार्षिक मुद्दल','',BB_BLANK?'':(b.b_prin||'')],
+  ['','गृहबांधणी कर्जावरील वार्षिक व्याज','',BB_BLANK?'':(b.b_int||'')],
+  ['','कर्जाच्या बँकेचे नाव','',BB_BLANK?'':(b.b_bank||'')],
+  ['','बँक खाते क्रमांक','',BB_BLANK?'':(b.b_acct||'')],
+  ['','बँक IFSC Code','',BB_BLANK?'':(b.b_ifsc||'')],
+  ['C','INVESTMENTS U/S 80C, 80CCC, 80CCD','',''],
+  [1,'Public Provident Fund (PPF)','',BB_BLANK?'':(b.c1||'')],
+  [2,'Contribution to Certain Pension Funds','',BB_BLANK?'':(b.c2||'')],
+  [3,'Housing Loan Principal Repayment','',BB_BLANK?'':(b.c3||'')],
+  [4,'Insurance Premium (LIC वार्षिक हप्ता)','',BB_BLANK?'':(b.c4||'')],
+  [5,'Tax Saving Term Deposit with Schedule Bank','',BB_BLANK?'':(b.c5||'')],
+  [6,'National Saving Scheme / Certificate (NSC)','',BB_BLANK?'':(b.c6||'')],
+  [7,'Tax Saving Mutual Fund','',BB_BLANK?'':(b.c7||'')],
+  [8,'Children Tuition Fees','',BB_BLANK?'':(b.c8||'')],
+  [9,'Others, (Please specify if any)','',BB_BLANK?'':(b.c9||'')],
+  ['','Total Investments U/S 80C - limited to Rs 1,50,000/- only','',BB_BLANK?'':bb80cTot(b)],
+  ['D','OTHER PERMITTED DEDUCTIONS','',''],
+  [1,'80E Education Loan Interest','',BB_BLANK?'':(b.d1||'')],
+  [2,'80D - Medical Insurance Premium','',BB_BLANK?'':(b.d2||'')],
+  [3,'80G - Donations','',BB_BLANK?'':(b.d3||'')],
+  [4,'Others - (Please specify if any) इतर कपाती','',BB_BLANK?'':(b.d4||'')],
+  ['मी प्रतिज्ञापूर्वक कथन करतो कि वरील दिलेल्या सर्व गुंतवणुकी बरोबर आहेत सोबत सर्व गुंतवणुकीच्या पावत्या जोडत आहे.'],
+  ['Signature with date ('+e.n+')']
+ ];
+ const calcAoa=[
+  [S.school||''],[],
+  ['आर्थिक वर्ष :-सन '+fyTxt],
+  ['Full Name(पूर्ण नाव)',e.n,'','','','','','','वेतन श्रेणी :',b.payMat||'','','','','','ग्रेड पे :',b.gp||''],
+  ['PAN No :',e.pan,'','','','','','','कालावधी','MARCH '+(S.yr+1)+' TO FEB. '+(S.yr+2)],
+  ['पद',e.d||''],[],
+  ['','पगार तपशील','','','','','','','','फक्त पगारातून होणारी कपात','','','','','','','','','','','','संदर्भासाठी'],
+  ['Sr. No','महिना(पेड इन)','मूळ पगार','महागाई भत्ता','महागाई भत्ता फरक','एन.पी.एस. अल्लोंस','घरभाडे भत्ता','वाहन भत्ता','एकूण','भविष्य निर्वाह','व्यवसाय कर','गट विमा','पगारातून विमा','संस्था देणगी','','एन.पी.एस. Govt.','एन.पी.एस. सेवक','Housing Loan Interest','Corona Nidhi','Housing Loan Principle','आयकर','इतर / NGR'],
+  [1,2,3,4,5,6,7,8,9,10,11,12,13,'कर्मवीर निधी','कृ. निधी 14',15,16,17,18,19,20,'(तपासावी)']
+ ];
+ let hraArrTot=0,daArrSupp=0;
+ [3,7,11,15].forEach(si=>{const r=e.rows[si]||{};hraArrTot+=(+r.hraa||0);daArrSupp+=(+r.daa||0)});
+ REG.forEach(ri=>{const r=e.rows[ri]||{};hraArrTot+=(+r.hraa||0)});
+ BB_MAP.forEach(([ri,ml],idx)=>{
+  const r=e.rows[ri]||{},p=+r.pay||0,d=+r.da||0,da=+r.daa||0,np=+r.nps||0,h=+r.hra||0,t=+r.ta||0;
+  const g=p+d+da+np+h+t;
+  calcAoa.push([idx+1,ml,p||'',d||'',da||'',np||'',h||'',t||'',g||'',+r.pf||'',+r.pt||'','','',+r.kn||'','',+r.n14||'',+r.n10||'','','','',+r.it||'',+r.oth||'']);
+ });
+ calcAoa.push([13,'फरक'+(hraArrTot?' (HRA Arrears)':''),'','',daArrSupp||'', '',hraArrTot||'','',(daArrSupp+hraArrTot)||'']);
+ const totRow=['एकूण',''];
+ for(let c=2;c<22;c++){
+  let sm=0;for(let rr=10;rr<=22;rr++){const v=+((calcAoa[rr]||[])[c])||0;sm+=v}
+  totRow.push(sm);
+ }
+ calcAoa.push(totRow);
+ return {basicAoa,calcAoa};
+}
+function exp12bb(all){
+ if(typeof XLSX==='undefined'){alert('Excel लायब्ररी लोड झाली नाही. इंटरनेट तपासा.');return}
+ const wb=XLSX.utils.book_new();
+ const list=all?S.emps:[cur()];
+ list.forEach((e,i)=>{
+  const {basicAoa,calcAoa}=bbBuildSheetData(e);
+  const wsB=XLSX.utils.aoa_to_sheet(basicAoa);
+  if(wsB['B9'])wsB['B9'].t='s';
+  if(wsB['D6'])wsB['D6'].t='s';
+  const wsC=XLSX.utils.aoa_to_sheet(calcAoa);
+  const sn=all?(String(i+1).padStart(2,'0')+'_'+String(e.n||'E').replace(/[^A-Za-z0-9]/g,'').slice(0,10)):'';
+  XLSX.utils.book_append_sheet(wb,wsB,all?('BB_'+sn).slice(0,31):'Basic & Investments');
+  XLSX.utils.book_append_sheet(wb,wsC,all?('C_'+sn).slice(0,31):'Calculation Sheet');
+ });
+ const fn=all?'Form12BB_All_'+S.emps.length+'_Employees.xlsx':'Form12BB_'+String(cur().n||'Employee').replace(/\s+/g,'_')+'.xlsx';
+ XLSX.writeFile(wb,fn);
+}
+function rF12bb(){
+ const e=cur(),b=bbOf(e);
+ const inpB=(lbl,k,type)=>`<label><span>${lbl}</span><input type="${type||'text'}" value="${esc(b[k]||'')}" oninput="bbSet('${k}',this.value)"></label>`;
+ const editPanel=`<details class="no" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">✎ ${esc(e.n||'कर्मचारी')} ची अतिरिक्त व गुंतवणूक माहिती भरा (Form-12BB साठी)</summary>
+  <div class="bb-grid" style="margin-top:8px">
+   ${inpB('वडिलांचे नाव','fname')}${inpB('जन्म तारीख','dob','date')}${inpB('घराचा पत्ता','addr')}
+   ${inpB('बँकेचे नाव','bank')}${inpB('बँक खाते क्रमांक','acct')}${inpB('IFSC Code','ifsc')}
+   ${inpB('Email ID','email')}${inpB('वेतन श्रेणी (Pay Matrix)','payMat')}${inpB('ग्रेड पे','gp')}
+   ${inpB('80C: PPF','c1','number')}${inpB('80C: Pension Funds','c2','number')}${inpB('80C: गृहकर्ज मुद्दल','c3','number')}
+   ${inpB('80C: LIC हप्ता','c4','number')}${inpB('80C: Tax Saving FD','c5','number')}${inpB('80C: NSC','c6','number')}
+   ${inpB('80C: Mutual Fund','c7','number')}${inpB('80C: मुलांची ट्यूशन फी','c8','number')}${inpB('80C: इतर','c9','number')}
+   ${inpB('80E: शिक्षण कर्ज व्याज','d1','number')}${inpB('80D: मेडिकल विमा','d2','number')}${inpB('80G: देणगी','d3','number')}
+   ${inpB('गृहकर्ज वार्षिक व्याज (Sec 24)','b_int','number')}${inpB('बँक/ठेवी व्याज (इतर उत्पन्न)','a2','number')}${inpB('इतर कपात (80/इतर)','d4','number')}
+  </div><button onclick="render()">प्रिव्ह्यू अपडेट करा</button></details>`;
+ $('#app').innerHTML=`<div class="bar no">${sel()}
+  <select onchange="BB_VIEW=this.value;render()"><option value="both" ${BB_VIEW==='both'?'selected':''}>दोन्ही (Form-12BB + Calc Sheet)</option><option value="basic" ${BB_VIEW==='basic'?'selected':''}>फक्त Form-12BB (Basic & Investments)</option><option value="calc" ${BB_VIEW==='calc'?'selected':''}>फक्त Calculation Sheet</option></select>
+  <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" style="width:auto" ${BB_BLANK?'checked':''} onchange="BB_BLANK=this.checked;render()"> A–D रकाने कोरे प्रिंट करा</label>
+  <button class="pri" onclick="prn12bb(false)">प्रिंट (सध्याचा)</button>
+  <button onclick="prn12bb(true)">सर्व ${S.emps.length} प्रिंट</button>
+  <button onclick="exp12bb(false)">Excel (सध्याचा)</button>
+  <button onclick="exp12bb(true)">सर्व Excel डाउनलोड</button>
+ </div>${editPanel}
+ ${(BB_VIEW==='basic'||BB_VIEW==='both')?bbBasicHtml(e):''}
+ ${(BB_VIEW==='calc'||BB_VIEW==='both')?'<div style="margin-top:12px">'+bbCalcHtml(e)+'</div>':''}`;
+}
+
+
+/* ---- शाळा लॉगिन व Firebase Cloud Sync (portalData/tdsData_<username>) ---- */
+const TDS_CLOUD = (function(){
+  const p = new URLSearchParams(window.location.search);
+  let u = (p.get('school') || '').trim();
+  let nm = (p.get('name') || '').trim();
+  if (u) {
+    try { sessionStorage.setItem('eDost_tds_school', u); if (nm) sessionStorage.setItem('eDost_tds_schoolName', nm); } catch (e) {}
+  } else {
+    try { u = (sessionStorage.getItem('eDost_tds_school') || '').trim(); nm = (sessionStorage.getItem('eDost_tds_schoolName') || '').trim(); } catch (e) {}
+  }
+  return { user: u, name: nm || u, db: null, timer: null, hydrating: false };
+})();
+function TDS_LS_KEY() {
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var u = (p.get('school') || sessionStorage.getItem('eDost_tds_school') || '').trim();
+    return u ? ('sal-stmt-v1_' + u) : 'sal-stmt-v1';
+  } catch (e) { return 'sal-stmt-v1'; }
+}
+function tdsSetCloudStatus(msg) {
+  const el = document.getElementById('cbStatus');
+  if (el) el.textContent = msg;
+}
+function tdsInitCloudBar() {
+  const sEl = document.getElementById('cbSchool');
+  const sb = document.getElementById('cbSaveBtn');
+  const pb = document.getElementById('cbPullBtn');
+  const ll = document.getElementById('cbLoginLink');
+  if (typeof firebase === 'undefined') {
+    if (sEl) sEl.textContent = '⚠ ऑफलाईन: फक्त लोकल सेव्ह सुरू';
+    if (ll) ll.style.display = '';
+    return;
+  }
+  try {
+    const mCfg = {
+    apiKey: "AIzaSyCN270jqcwG3Jiv2AnGev2Sq305c6IfKGw",
+    authDomain: "schoolportal-da564.firebaseapp.com",
+    projectId: "schoolportal-da564",
+    storageBucket: "schoolportal-da564.appspot.com",
+    messagingSenderId: "133664185292",
+    appId: "1:133664185292:web:9b8a8296ec45ba58c8db69",
+    measurementId: "G-EN95HD2G5P"
+  };
+    if (!firebase.apps.length) firebase.initializeApp(mCfg);
+    TDS_CLOUD.db = firebase.firestore();
+    firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+    firebase.auth().onAuthStateChanged(async function(user) {
+      if (!user) {
+        TDS_CLOUD.user = '';
+        if (sEl) sEl.textContent = '💾 लोकल मोड — Cloud सेव्हसाठी शाळा लॉगिन करा';
+        if (sb) sb.style.display = 'none';
+        if (pb) pb.style.display = 'none';
+        if (ll) ll.style.display = '';
+        tdsSetCloudStatus('');
+        return;
+      }
+      try {
+        const uSnap = await TDS_CLOUD.db.collection('users').doc(user.uid).get();
+        if (!uSnap.exists || uSnap.data().active !== true) {
+          TDS_CLOUD.user = '';
+          if (sEl) sEl.textContent = '⚠ हे खाते सक्रिय नाही (users/' + user.uid + ')';
+          if (ll) ll.style.display = '';
+          return;
+        }
+        const ud = uSnap.data();
+        const urlP = new URLSearchParams(window.location.search);
+        // Security: school users ALWAYS resolve to their own users/{uid}.username!
+        // Only master admin can switch target school via ?school=.
+        if (ud.role === 'master' && urlP.get('school')) {
+          TDS_CLOUD.user = String(urlP.get('school')).trim();
+          TDS_CLOUD.name = String(urlP.get('name') || TDS_CLOUD.user).trim();
+        } else {
+          TDS_CLOUD.user = String(ud.username || '').trim();
+          TDS_CLOUD.name = String(ud.schoolName || TDS_CLOUD.user).trim();
+        }
+        try {
+          sessionStorage.setItem('eDost_tds_school', TDS_CLOUD.user);
+          sessionStorage.setItem('eDost_tds_schoolName', TDS_CLOUD.name);
+        } catch (e) {}
+        if (sEl) sEl.innerHTML = '🏫 शाळा: <b>' + esc(TDS_CLOUD.name) + '</b> (' + esc(TDS_CLOUD.user) + ')';
+        if (sb) sb.style.display = '';
+        if (pb) pb.style.display = '';
+        if (ll) ll.style.display = 'none';
+        tdsCloudLoad(false);
+      } catch (e) {
+        console.error('TDS auth check error:', e);
+        tdsSetCloudStatus('⚠ Auth तपासणी त्रुटी: ' + (e.message || e));
+      }
+    });
+  } catch (e) {
+    tdsSetCloudStatus('⚠ Firebase त्रुटी: लोकल सेव्ह सुरू');
+  }
+}
+function tdsScheduleCloudSave() {
+  if (!TDS_CLOUD.user || !TDS_CLOUD.db || TDS_CLOUD.hydrating) return;
+  clearTimeout(TDS_CLOUD.timer);
+  tdsSetCloudStatus('⏳ Cloud वर सेव्ह होत आहे...');
+  TDS_CLOUD.timer = setTimeout(() => tdsCloudSave(false), 1800);
+}
+async function tdsCloudSave(manual) {
+  if (!TDS_CLOUD.user || !TDS_CLOUD.db) { if (manual) alert('Firebase कनेक्ट नाही. इंटरनेट तपासा.'); return; }
+  try {
+    S.departments = S.departments || {};
+    S.departments[S.dept || 'sec'] = { emps: S.emps, ch: S.ch };
+    const raw = JSON.stringify(S);
+    if (raw.length > 950000) {
+      tdsSetCloudStatus('⚠ डेटा खूप मोठा आहे — Excel बॅकअप ठेवा');
+      if (manual) alert('डेटा Firestore च्या 1 MB मर्यादेजवळ आहे. कृपया Excel बॅकअप डाउनलोड करा.');
+      return;
+    }
+    await TDS_CLOUD.db.collection('portalData').doc('tdsData_' + TDS_CLOUD.user).set({
+      username: TDS_CLOUD.user,
+      schoolName: TDS_CLOUD.name,
+      dataJson: raw,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    const t = new Date().toLocaleTimeString('en-IN');
+    tdsSetCloudStatus('✓ Cloud सेव्ह: ' + t);
+    if (manual && typeof showToast === 'function') showToast('☁ TDS डेटा Firebase मध्ये सेव्ह झाला!');
+  } catch (e) {
+    console.error('TDS cloud save error:', e);
+    tdsSetCloudStatus('⚠ Cloud सेव्ह अपयशी (लोकल सुरक्षित)');
+    if (manual) alert('Cloud Save त्रुटी: ' + (e.message || e));
+  }
+}
+async function tdsCloudLoad(manual) {
+  if (!TDS_CLOUD.user || !TDS_CLOUD.db) { if (manual) alert('Firebase कनेक्ट नाही.'); return; }
+  tdsSetCloudStatus('⏳ Cloud मधून माहिती आणत आहे...');
+  try {
+    const snap = await TDS_CLOUD.db.collection('portalData').doc('tdsData_' + TDS_CLOUD.user).get();
+    if (!snap.exists || !snap.data().dataJson) {
+      tdsSetCloudStatus('ℹ नवीन शाळा — बदल करताच Cloud मध्ये सेव्ह होईल');
+      if (TDS_CLOUD.name && !String(S.school || '').trim()) { S.school = TDS_CLOUD.name; }
+      if (manual) alert('या शाळेचा जुना TDS डेटा अद्याप Cloud मध्ये नाही. डेटा भरून Save करा.');
+      return;
+    }
+    const parsed = JSON.parse(snap.data().dataJson);
+    if (!parsed || !parsed.emps) throw new Error('अवैध TDS Cloud डेटा.');
+    if (manual && !confirm('Cloud मधील जुना TDS डेटा आणल्यास सध्याचा लोकल डेटा बदलला जाईल. पुढे जायचे?')) {
+      tdsSetCloudStatus('रद्द केले');
+      return;
+    }
+    TDS_CLOUD.hydrating = true;
+    localStorage.setItem(TDS_LS_KEY(), JSON.stringify(parsed));
+    load();
+    render();
+    TDS_CLOUD.hydrating = false;
+    tdsSetCloudStatus('✓ Cloud मधून जुना डेटा लोड झाला');
+    if (manual && typeof showToast === 'function') showToast('✓ Cloud मधून TDS डेटा आला!');
+  } catch (e) {
+    TDS_CLOUD.hydrating = false;
+    console.error('TDS cloud load error:', e);
+    tdsSetCloudStatus('⚠ Cloud लोड अपयशी (लोकल वापर सुरू)');
+    if (manual) alert('Cloud Load त्रुटी: ' + (e.message || e));
+  }
+}
+
+load();gate();tdsInitCloudBar();
 </script></body></html>
