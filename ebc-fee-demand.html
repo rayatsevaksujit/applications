@@ -3678,10 +3678,11 @@
       document.getElementById("kpiGrandTotal").textContent = "₹ " + toMarathi(sumTot);
     }
 
-    function buildSummaryGroupStats(sourceList, classes) {
+    function buildSummaryGroupStats(sourceList, classes, gender = "all") {
       let gNew = 0, gOld = 0, gTotStu = 0, gAdmFee = 0, gT1 = 0, gT2 = 0, gGrand = 0;
       const rows = classes.map((cls, i) => {
-        const list = sourceList.filter(s => s.selected !== false && s.currStd === cls);
+        const list = sourceList.filter(s => s.selected !== false && s.currStd === cls &&
+          (gender === "all" || s.genderNorm === gender));
         const n = list.filter(s => computeFees(s).admFee > 0).length;
         const o = list.length - n;
         const admRate = ADMISSION_RATES[cls] || 0;
@@ -4063,24 +4064,32 @@
       const clsList = TAB_CLASSES[activeSubTab];
       const label = activeSubTab === "sum5to7" ? "५ वी ते ७ वी" : "८ वी ते १० वी";
       if (summaryTitleEl) summaryTitleEl.textContent = `📊 गोषवारा - इयत्ता ${label}`;
-      const g = buildSummaryGroupStats(allStudents, clsList);
-      containerEl.innerHTML = `
-        <table class="ebc-table" id="summaryTable">
-          <thead>
-            <tr>
-              <th rowspan="2">अ.क्र</th><th rowspan="2">इयत्ता</th>
-              <th colspan="2">विद्यार्थी संख्या</th><th rowspan="2">एकूण</th>
-              <th rowspan="2">प्रवेश फी दर</th><th rowspan="2">प्रवेश फी</th>
-              <th rowspan="2">सत्र दर</th><th rowspan="2">सत्र १</th><th rowspan="2">सत्र २</th>
-              <th rowspan="2">परीक्षा फी</th><th rowspan="2">महान एकूण</th>
-            </tr>
-            <tr><th>नवीन प्रवेश</th><th>जुने प्रवेश</th></tr>
-          </thead>
-          <tbody id="summaryTableBody">
-            ${g.rows.map(renderSummaryRowHtml).join("") + renderSummaryTotalHtml(`एकूण (${label})`, g.tot)}
-          </tbody>
-        </table>
-      `;
+      const headerHtml = `
+        <thead><tr>
+          <th rowspan="2">अ.क्र</th><th rowspan="2">इयत्ता</th>
+          <th colspan="2">विद्यार्थी संख्या</th><th rowspan="2">एकूण</th>
+          <th rowspan="2">प्रवेश फी दर</th><th rowspan="2">प्रवेश फी</th>
+          <th rowspan="2">सत्र दर</th><th rowspan="2">सत्र १</th><th rowspan="2">सत्र २</th>
+          <th rowspan="2">परीक्षा फी</th><th rowspan="2">महान एकूण</th>
+        </tr><tr><th>नवीन प्रवेश</th><th>जुने प्रवेश</th></tr></thead>`;
+      const genderBlocks = [
+        { key: "male", title: "मुलांचा गोषवारा" },
+        { key: "female", title: "मुलींचा गोषवारा" }
+      ];
+      containerEl.innerHTML = genderBlocks.map((blk, idx) => {
+        const g = buildSummaryGroupStats(allStudents, clsList, blk.key);
+        return `
+          <section class="sec-gender-summary" style="margin-bottom:18px;">
+            <h3 style="margin:10px 0 6px;font-size:15px;">${toMarathi(idx + 1)}) ${blk.title} — इयत्ता ${label}</h3>
+            <table class="ebc-table" id="summaryTable_${blk.key}">
+              ${headerHtml}
+              <tbody>
+                ${g.rows.map(renderSummaryRowHtml).join("")}
+                ${renderSummaryTotalHtml(`एकूण (${blk.title})`, g.tot)}
+              </tbody>
+            </table>
+          </section>`;
+      }).join("");
     }
 
     function getExportSchoolMeta() {
@@ -4150,23 +4159,31 @@
     function buildSecSummarySheetAoa(label, sourceStudents) {
       const m = getExportSchoolMeta();
       const clsList = label === "५ वी ते ७ वी" ? ["५ वी", "६ वी", "७ वी"] : ["८ वी", "९ वी", "१० वी"];
-      const g = buildSummaryGroupStats(sourceStudents, clsList);
       const header = ["अ.क्र", "इयत्ता", "नवीन प्रवेश", "जुने प्रवेश", "एकूण", "प्रवेश फी दर", "प्रवेश फी", "सत्र दर", "सत्र १", "सत्र २", "परीक्षा फी", "महान एकूण"];
-      const rows = g.rows.map(r => [r.sr, r.cls, r.n, r.o, r.totalStu, r.admRate, r.adm, r.termRate, r.t1, r.t2, r.exam, r.grand]);
-      const tot = [`एकूण (${label})`, "", g.tot.n, g.tot.o, g.tot.totalStu, "", g.tot.adm, "", g.tot.t1, g.tot.t2, g.tot.exam, g.tot.grand];
       const aoa = [
         [`ई.बी.सी. / सवलत फी मागणी पत्रक गोषवारा - इयत्ता ${label}`],
         [m.schoolLine],
-        [],
-        header,
-        ...rows,
-        tot
+        []
       ];
       const merges = [
         { s: { r: 0, c: 0 }, e: { r: 0, c: header.length - 1 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: header.length - 1 } },
-        { s: { r: 4 + rows.length, c: 0 }, e: { r: 4 + rows.length, c: 1 } }
+        { s: { r: 1, c: 0 }, e: { r: 1, c: header.length - 1 } }
       ];
+      [
+        { key: "male", title: "मुलांचा गोषवारा" },
+        { key: "female", title: "मुलींचा गोषवारा" }
+      ].forEach((blk, idx) => {
+        const titleRow = aoa.length;
+        aoa.push([`${idx + 1}) ${blk.title}`]);
+        merges.push({ s: { r: titleRow, c: 0 }, e: { r: titleRow, c: header.length - 1 } });
+        aoa.push(header);
+        const g = buildSummaryGroupStats(sourceStudents, clsList, blk.key);
+        g.rows.forEach(r => aoa.push([r.sr, r.cls, r.n, r.o, r.totalStu, r.admRate, r.adm, r.termRate, r.t1, r.t2, r.exam, r.grand]));
+        const totalRow = aoa.length;
+        aoa.push([`एकूण (${blk.title})`, "", g.tot.n, g.tot.o, g.tot.totalStu, "", g.tot.adm, "", g.tot.t1, g.tot.t2, g.tot.exam, g.tot.grand]);
+        merges.push({ s: { r: totalRow, c: 0 }, e: { r: totalRow, c: 1 } });
+        aoa.push([]);
+      });
       return { aoa, colWidths: [7, 13, 12, 12, 10, 12, 12, 10, 10, 10, 11, 13], merges };
     }
 
@@ -4752,10 +4769,16 @@
       if (activeSubTab === "sum5to7" || activeSubTab === "sum8to10") {
         const clsList = TAB_CLASSES[activeSubTab];
         const label = activeSubTab === "sum5to7" ? "५ वी ते ७ वी" : "८ वी ते १० वी";
-        const g = buildSummaryGroupStats(allStudents, clsList);
-        const header = ["अ.क्र","इयत्ता","नवीन प्रवेश","जुने प्रवेश","एकूण","प्रवेश फी दर","प्रवेश फी","सत्र दर","सत्र १","सत्र २","परीक्षा फी","महान एकूण"];
-        const toRow = r => [r.sr, r.cls, r.n, r.o, r.totalStu, r.admRate, r.adm, r.termRate, r.t1, r.t2, 0, r.grand];
-        const rows = [...g.rows.map(toRow), [`एकूण (${label})`, "", g.tot.n, g.tot.o, g.tot.totalStu, "", g.tot.adm, "", g.tot.t1, g.tot.t2, 0, g.tot.grand]];
+        const header = ["गट","अ.क्र","इयत्ता","नवीन प्रवेश","जुने प्रवेश","एकूण","प्रवेश फी दर","प्रवेश फी","सत्र दर","सत्र १","सत्र २","परीक्षा फी","महान एकूण"];
+        const rows = [];
+        [
+          { key: "male", title: "मुलांचा गोषवारा" },
+          { key: "female", title: "मुलींचा गोषवारा" }
+        ].forEach(blk => {
+          const g = buildSummaryGroupStats(allStudents, clsList, blk.key);
+          g.rows.forEach(r => rows.push([blk.title, r.sr, r.cls, r.n, r.o, r.totalStu, r.admRate, r.adm, r.termRate, r.t1, r.t2, 0, r.grand]));
+          rows.push([blk.title, "", `एकूण (${blk.title})`, g.tot.n, g.tot.o, g.tot.totalStu, "", g.tot.adm, "", g.tot.t1, g.tot.t2, 0, g.tot.grand]);
+        });
         const csv = "\uFEFF" + [header, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\r\n");
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
